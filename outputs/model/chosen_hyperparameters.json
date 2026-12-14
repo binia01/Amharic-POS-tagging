@@ -1,7 +1,161 @@
 {
-  "alpha": 0.01,
+  "unk_mode": "verb_affixes",
   "unk_threshold": 1,
-  "unk_mode": "classes",
-  "val_accuracy": 0.8535353535353535,
-  "chosen_by": "highest validation accuracy (ties broken by macro F1); test set not used"
+  "alpha": 0.01,
+  "val_accuracy": 0.8628108003108003,
+  "val_macro_f1": 0.6095272811376587,
+  "val_verb_f1": 0.7702147701704779,
+  "chosen_by": "Highest validation token accuracy wins. Ties use higher validation macro F1, then the first setting in the configured grid.",
+  "grid": [
+    {
+      "unk_mode": "single",
+      "unk_threshold": 1,
+      "alpha": 1.0
+    },
+    {
+      "unk_mode": "single",
+      "unk_threshold": 1,
+      "alpha": 0.1
+    },
+    {
+      "unk_mode": "single",
+      "unk_threshold": 1,
+      "alpha": 0.01
+    },
+    {
+      "unk_mode": "single",
+      "unk_threshold": 1,
+      "alpha": 0.003
+    },
+    {
+      "unk_mode": "single",
+      "unk_threshold": 1,
+      "alpha": 0.001
+    },
+    {
+      "unk_mode": "single",
+      "unk_threshold": 2,
+      "alpha": 1.0
+    },
+    {
+      "unk_mode": "single",
+      "unk_threshold": 2,
+      "alpha": 0.1
+    },
+    {
+      "unk_mode": "single",
+      "unk_threshold": 2,
+      "alpha": 0.01
+    },
+    {
+      "unk_mode": "single",
+      "unk_threshold": 2,
+      "alpha": 0.003
+    },
+    {
+      "unk_mode": "single",
+      "unk_threshold": 2,
+      "alpha": 0.001
+    },
+    {
+      "unk_mode": "affixes",
+      "unk_threshold": 1,
+      "alpha": 1.0
+    },
+    {
+      "unk_mode": "affixes",
+      "unk_threshold": 1,
+      "alpha": 0.1
+    },
+    {
+      "unk_mode": "affixes",
+      "unk_threshold": 1,
+      "alpha": 0.01
+    },
+    {
+      "unk_mode": "affixes",
+      "unk_threshold": 1,
+      "alpha": 0.003
+    },
+    {
+      "unk_mode": "affixes",
+      "unk_threshold": 1,
+      "alpha": 0.001
+    },
+    {
+      "unk_mode": "affixes",
+      "unk_threshold": 2,
+      "alpha": 1.0
+    },
+    {
+      "unk_mode": "affixes",
+      "unk_threshold": 2,
+      "alpha": 0.1
+    },
+    {
+      "unk_mode": "affixes",
+      "unk_threshold": 2,
+      "alpha": 0.01
+    },
+    {
+      "unk_mode": "affixes",
+      "unk_threshold": 2,
+      "alpha": 0.003
+    },
+    {
+      "unk_mode": "affixes",
+      "unk_threshold": 2,
+      "alpha": 0.001
+    },
+    {
+      "unk_mode": "verb_affixes",
+      "unk_threshold": 1,
+      "alpha": 1.0
+    },
+    {
+      "unk_mode": "verb_affixes",
+      "unk_threshold": 1,
+      "alpha": 0.1
+    },
+    {
+      "unk_mode": "verb_affixes",
+      "unk_threshold": 1,
+      "alpha": 0.01
+    },
+    {
+      "unk_mode": "verb_affixes",
+      "unk_threshold": 1,
+      "alpha": 0.003
+    },
+    {
+      "unk_mode": "verb_affixes",
+      "unk_threshold": 1,
+      "alpha": 0.001
+    },
+    {
+      "unk_mode": "verb_affixes",
+      "unk_threshold": 2,
+      "alpha": 1.0
+    },
+    {
+      "unk_mode": "verb_affixes",
+      "unk_threshold": 2,
+      "alpha": 0.1
+    },
+    {
+      "unk_mode": "verb_affixes",
+      "unk_threshold": 2,
+      "alpha": 0.01
+    },
+    {
+      "unk_mode": "verb_affixes",
+      "unk_threshold": 2,
+      "alpha": 0.003
+    },
+    {
+      "unk_mode": "verb_affixes",
+      "unk_threshold": 2,
+      "alpha": 0.001
+    }
+  ]
 }

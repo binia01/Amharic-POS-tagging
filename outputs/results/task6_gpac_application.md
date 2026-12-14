@@ -65,29 +65,29 @@ Most frequent unknown GPAC words (all in `outputs/gpac/gpac_unknown_words.csv`):
 
 | tag | GPAC predicted share | WIC training share |
 |---|---|---|
-| N | 0.3118 | 0.3577 |
-| NP | 0.1509 | 0.1676 |
-| VP | 0.0720 | 0.0750 |
+| N | 0.3120 | 0.3577 |
+| NP | 0.1446 | 0.1676 |
+| VP | 0.0735 | 0.0750 |
 | PUNC | 0.0994 | 0.0693 |
-| V | 0.0779 | 0.0606 |
-| ADJ | 0.0269 | 0.0448 |
-| VREL | 0.0456 | 0.0361 |
-| NUMCR | 0.0262 | 0.0314 |
-| PREP | 0.0342 | 0.0270 |
+| V | 0.0801 | 0.0606 |
+| ADJ | 0.0278 | 0.0448 |
+| VREL | 0.0493 | 0.0361 |
+| NUMCR | 0.0263 | 0.0314 |
+| PREP | 0.0344 | 0.0270 |
 | VN | 0.0270 | 0.0252 |
-| NC | 0.0279 | 0.0227 |
+| NC | 0.0267 | 0.0227 |
 | NUMP | 0.0060 | 0.0135 |
-| NPC | 0.0144 | 0.0119 |
-| ADV | 0.0102 | 0.0119 |
-| ADJP | 0.0039 | 0.0115 |
-| PRONP | 0.0071 | 0.0075 |
-| CONJ | 0.0133 | 0.0066 |
-| PRON | 0.0171 | 0.0050 |
-| AUX | 0.0207 | 0.0048 |
-| VPC | 0.0041 | 0.0042 |
+| NPC | 0.0138 | 0.0119 |
+| ADV | 0.0099 | 0.0119 |
+| ADJP | 0.0040 | 0.0115 |
+| PRONP | 0.0074 | 0.0075 |
+| CONJ | 0.0134 | 0.0066 |
+| PRON | 0.0180 | 0.0050 |
+| AUX | 0.0206 | 0.0048 |
+| VPC | 0.0026 | 0.0042 |
 | NUMOR | 0.0008 | 0.0012 |
-| ADJC | 0.0002 | 0.0012 |
-| VC | 0.0009 | 0.0009 |
+| ADJC | 0.0001 | 0.0012 |
+| VC | 0.0008 | 0.0009 |
 | UNC | 0.0011 | 0.0008 |
 | ADJPC | 0.0000 | 0.0005 |
 | PRONPC | 0.0001 | 0.0004 |
@@ -105,10 +105,10 @@ Most frequent unknown GPAC words (all in `outputs/gpac/gpac_unknown_words.csv`):
 
 **Sentence 3:** ይህ/PRON ሰዓሊ/N* የተከራየው/VREL* ግቢ/N ውስጥ/PREP አንድ/NUMCR ካቲካላ/N* አረቄ/N የሚሸጥበት/VREL* ቤት/N አለ/V ።/PUNC
 
-**Sentence 4:** ስለሆነም/CONJ እሱ/N* ወደ/PREP ካቲካላው/VP* ቤት/N ሲገባ/N* አፍ/N* ሁሉ/PRON ይዘጋል/V* ።/PUNC
+**Sentence 4:** ስለሆነም/CONJ እሱ/N* ወደ/PREP ካቲካላው/VP* ቤት/N ሲገባ/VP* አፍ/N* ሁሉ/PRON ይዘጋል/V* ።/PUNC
 
-**Sentence 5:** የምዕራቡ/NP* ዓለም/N* የሚሰጠውን/VREL የገንዘብ/NP እርዳታ/N ለማግኘት/NP የመድበለ/NP* ፓርቲ/N መርህን/VN* ህገ/N መንግስቱ/N ውስጥ/PREP ቢያስገባም/NC* በተግባር/NP ግን/CONJ አልተተረጎመም/V* ።/PUNC
+**Sentence 5:** የምዕራቡ/NP* ዓለም/N* የሚሰጠውን/VREL የገንዘብ/NP እርዳታ/N ለማግኘት/NP የመድበለ/NP* ፓርቲ/N መርህን/VN* ህገ/N መንግስቱ/N ውስጥ/PREP ቢያስገባም/VP* በተግባር/NP ግን/CONJ አልተተረጎመም/V* ።/PUNC
 
 ## Evaluation (manual sample)
 
-25 sentences were drawn for manual tagging (ids 11, 52, 60, 71, 95, 97, 150, 200, 224, 236, 239, 241, 247, 264, 313, 367, 385, 387, 402, 436, 474, 504, 566, 571, 583). Fill `outputs/gpac/manual/gpac_manual_annotator1.tsv` (see the README there), then run `python main.py gpac-eval`. Results go to `task6_gpac_manual_eval.md`.
+25 sentences were drawn for manual tagging (ids 11, 52, 60, 71, 95, 97, 150, 200, 224, 236, 239, 241, 247, 264, 313, 367, 385, 387, 402, 436, 474, 504, 566, 571, 583). Their evaluation is in `task6_gpac_manual_eval.md`.

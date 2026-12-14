@@ -1,71 +1,73 @@
 # Task 5: Evaluation on the WIC test set
 
-The test split was used once, after α and k were fixed on the validation split. Unknown words are words outside the training vocabulary V (mapped to <UNK>).
+Settings were selected on WIC validation data. This test split has been evaluated previously. Unknown words are words outside the training vocabulary V (mapped to <UNK>).
 
 ## Overall
 
 | measure | value | tokens |
 |---|---|---|
-| accuracy (all tokens) | 0.8472 | 21995 |
-| accuracy (known words) | 0.8895 | 18264 |
-| accuracy (unknown words → <UNK>) | 0.6400 | 3731 |
-| macro F1 (tags weighted equally) | 0.5753 | 21995 |
-| weighted F1 (by tag frequency) | 0.8448 | 21995 |
+| accuracy (all tokens) | 0.8608 | 21995 |
+| accuracy (known words) | 0.8891 | 18264 |
+| accuracy (unknown words → <UNK>) | 0.7226 | 3731 |
+| macro F1 (gold-supported tags weighted equally) | 0.5896 | 21995 |
+| weighted F1 (by tag frequency) | 0.8593 | 21995 |
 
 ## Baseline comparison
 
-Baseline: each known word gets its most frequent training tag; unseen words get the most frequent tag overall (N).
+Baseline: every word seen in training gets its most frequent training tag, including words the HMM maps to <UNK> because they occur only k times; words never seen in training get the most frequent tag overall (N). Known and unknown are counted with the HMM's vocabulary V for both systems, so they are scored on the same tokens.
 
 | system | accuracy | macro_f1 |
 |---|---|---|
-| HMM + Viterbi | 0.8472 | 0.5753 |
+| HMM + Viterbi | 0.8608 | 0.5896 |
 | Most-frequent-tag baseline | 0.8150 | 0.5627 |
-| difference (HMM − baseline) | 0.0322 | 0.0126 |
+| difference (HMM − baseline) | 0.0459 | 0.0268 |
 
 | system | accuracy | known_accuracy | unknown_accuracy | macro_f1 | weighted_f1 |
 |---|---|---|---|---|---|
-| HMM + Viterbi | 0.8472 | 0.8895 | 0.6400 | 0.5753 | 0.8448 |
+| HMM + Viterbi | 0.8608 | 0.8891 | 0.7226 | 0.5896 | 0.8593 |
 | Most-frequent-tag baseline | 0.8150 | 0.8989 | 0.4042 | 0.5627 | 0.8074 |
 
 ## Per-tag precision, recall and F1
 
 | tag | description | support | predicted | precision_hmm | recall_hmm | f1_hmm | f1_baseline |
 |---|---|---|---|---|---|---|---|
-| N | Noun | 7780 | 7890 | 0.9156 | 0.9285 | 0.9220 | 0.8466 |
-| NP | Noun with preposition | 3666 | 3738 | 0.8301 | 0.8464 | 0.8382 | 0.8107 |
-| NC | Noun with conjunction | 513 | 587 | 0.7547 | 0.8635 | 0.8055 | 0.6958 |
-| NPC | Noun with preposition and conjunction | 268 | 343 | 0.5948 | 0.7612 | 0.6678 | 0.5144 |
-| PRON | Pronoun | 111 | 121 | 0.5702 | 0.6216 | 0.5948 | 0.6079 |
+| N | Noun | 7780 | 7848 | 0.9242 | 0.9323 | 0.9282 | 0.8466 |
+| NP | Noun with preposition | 3666 | 3625 | 0.8612 | 0.8516 | 0.8564 | 0.8107 |
+| NC | Noun with conjunction | 513 | 574 | 0.7822 | 0.8752 | 0.8261 | 0.6958 |
+| NPC | Noun with preposition and conjunction | 268 | 329 | 0.6413 | 0.7873 | 0.7069 | 0.5144 |
+| PRON | Pronoun | 111 | 120 | 0.5750 | 0.6216 | 0.5974 | 0.6079 |
 | PRONP | Pronoun with preposition | 156 | 180 | 0.6778 | 0.7821 | 0.7262 | 0.7374 |
 | PRONC | Pronoun with conjunction | 5 | 3 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
 | PRONPC | Pronoun with preposition and conjunction | 8 | 0 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
-| V | Verb | 1337 | 1234 | 0.8971 | 0.8280 | 0.8611 | 0.8684 |
-| VP | Verb with preposition | 1663 | 1392 | 0.6947 | 0.5815 | 0.6331 | 0.6655 |
+| V | Verb | 1337 | 1278 | 0.9045 | 0.8646 | 0.8841 | 0.8684 |
+| VP | Verb with preposition | 1663 | 1507 | 0.7459 | 0.6759 | 0.7091 | 0.6655 |
 | VC | Verb with conjunction | 23 | 9 | 0.5556 | 0.2174 | 0.3125 | 0.3636 |
-| VPC | Verb with preposition and conjunction | 87 | 78 | 0.3077 | 0.2759 | 0.2909 | 0.1698 |
-| VREL | Relative verb | 821 | 907 | 0.7100 | 0.7844 | 0.7454 | 0.6684 |
-| VN | Verbal noun | 576 | 594 | 0.8013 | 0.8264 | 0.8137 | 0.8071 |
-| AUX | Auxiliary verb | 114 | 109 | 0.7890 | 0.7544 | 0.7713 | 0.8302 |
-| ADJ | Adjective | 919 | 861 | 0.7828 | 0.7334 | 0.7573 | 0.7750 |
-| ADJP | Adjective with preposition | 231 | 162 | 0.5617 | 0.3939 | 0.4631 | 0.5114 |
-| ADJC | Adjective with conjunction | 29 | 13 | 0.7692 | 0.3448 | 0.4762 | 0.4545 |
+| VPC | Verb with preposition and conjunction | 87 | 78 | 0.5513 | 0.4943 | 0.5212 | 0.1698 |
+| VREL | Relative verb | 821 | 927 | 0.7087 | 0.8002 | 0.7517 | 0.6684 |
+| VN | Verbal noun | 576 | 590 | 0.8068 | 0.8264 | 0.8165 | 0.8071 |
+| AUX | Auxiliary verb | 114 | 109 | 0.7798 | 0.7456 | 0.7623 | 0.8302 |
+| ADJ | Adjective | 919 | 862 | 0.7819 | 0.7334 | 0.7569 | 0.7750 |
+| ADJP | Adjective with preposition | 231 | 168 | 0.5655 | 0.4113 | 0.4762 | 0.5114 |
+| ADJC | Adjective with conjunction | 29 | 14 | 0.7143 | 0.3448 | 0.4651 | 0.4545 |
 | ADJPC | Adjective with preposition and conjunction | 9 | 0 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
-| ADV | Adverb | 204 | 254 | 0.5197 | 0.6471 | 0.5764 | 0.6253 |
-| NUMCR | Cardinal number | 719 | 757 | 0.9009 | 0.9485 | 0.9241 | 0.8666 |
+| ADV | Adverb | 204 | 257 | 0.5136 | 0.6471 | 0.5727 | 0.6253 |
+| NUMCR | Cardinal number | 719 | 756 | 0.9021 | 0.9485 | 0.9247 | 0.8666 |
 | NUMOR | Ordinal number | 37 | 32 | 0.7812 | 0.6757 | 0.7246 | 0.7945 |
-| NUMP | Number with preposition | 334 | 321 | 0.8505 | 0.8174 | 0.8336 | 0.7204 |
+| NUMP | Number with preposition | 334 | 320 | 0.8500 | 0.8144 | 0.8318 | 0.7204 |
 | NUMC | Number with conjunction | 3 | 0 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
 | NUMPC | Number with preposition and conjunction | 12 | 0 | 0.0000 | 0.0000 | 0.0000 | 0.2667 |
-| PREP | Preposition | 571 | 630 | 0.8397 | 0.9264 | 0.8809 | 0.8917 |
-| CONJ | Conjunction | 189 | 174 | 0.8506 | 0.7831 | 0.8154 | 0.8274 |
-| PUNC | Punctuation | 1592 | 1592 | 1.0000 | 1.0000 | 1.0000 | 1.0000 |
+| PREP | Preposition | 571 | 626 | 0.8419 | 0.9229 | 0.8805 | 0.8917 |
+| PREPC | Preposition with conjunction | 0 | 0 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| CONJ | Conjunction | 189 | 176 | 0.8466 | 0.7884 | 0.8164 | 0.8274 |
+| INT | Interjection | 0 | 0 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| PUNC | Punctuation | 1592 | 1593 | 0.9994 | 1.0000 | 0.9997 | 1.0000 |
 | UNC | Unclassified | 18 | 14 | 0.2857 | 0.2222 | 0.2500 | 0.0000 |
 
 ![per-tag F1](../figures/per_tag_f1.png)
 
 ## Confusion matrix
 
-Row-normalised (each row sums to 1): `task5_confusion_normalised.csv`; raw counts: `task5_confusion_counts.csv`.
+Row-normalised (rows with gold tokens sum to 1, absent tags have zero rows): `task5_confusion_normalised.csv`; raw counts: `task5_confusion_counts.csv`.
 
 ![confusion](../figures/confusion_matrix.png)
 
@@ -73,24 +75,24 @@ Row-normalised (each row sums to 1): `task5_confusion_normalised.csv`; raw count
 
 | gold | predicted | count | share_of_gold_tag |
 |---|---|---|---|
-| VP | NP | 273 | 0.1642 |
-| VP | VREL | 171 | 0.1028 |
-| NP | N | 160 | 0.0436 |
-| NP | VP | 134 | 0.0366 |
+| VP | VREL | 179 | 0.1076 |
+| VP | NP | 163 | 0.0980 |
+| NP | N | 161 | 0.0439 |
 | N | ADJ | 133 | 0.0171 |
+| ADJ | N | 132 | 0.1436 |
 
 ## Interpretation
 
 Best tags (at least 20 test tokens):
 
 - **PUNC** (Punctuation): F1 1.000, 1592 test tokens, 0.00% of them unknown words
-- **NUMCR** (Cardinal number): F1 0.924, 719 test tokens, 19.33% of them unknown words
-- **N** (Noun): F1 0.922, 7780 test tokens, 12.29% of them unknown words
+- **N** (Noun): F1 0.928, 7780 test tokens, 12.29% of them unknown words
+- **NUMCR** (Cardinal number): F1 0.925, 719 test tokens, 19.33% of them unknown words
 
 Worst tags (at least 20 test tokens):
 
-- **VPC** (Verb with preposition and conjunction): F1 0.291, 87 test tokens, 83.91% of them unknown words
 - **VC** (Verb with conjunction): F1 0.312, 23 test tokens, 56.52% of them unknown words
-- **ADJP** (Adjective with preposition): F1 0.463, 231 test tokens, 16.45% of them unknown words
+- **ADJC** (Adjective with conjunction): F1 0.465, 29 test tokens, 41.38% of them unknown words
+- **ADJP** (Adjective with preposition): F1 0.476, 231 test tokens, 16.45% of them unknown words
 
-The HMM is +3.22 accuracy points and +0.013 macro F1 away from the baseline; that difference is what the transition model (context) adds. Known-word accuracy 88.95% vs unknown-word accuracy 64.00% shows how much the rich Amharic morphology (many unseen word forms) costs.
+The HMM is +4.59 accuracy points and +0.027 macro F1 away from the baseline. The models differ in their use of context and word forms. Known-word accuracy 88.91% vs unknown-word accuracy 72.26% measures the gap between word-specific and pooled emissions. Predictable forms and consistent local contexts can make tags easier. Rare forms share an emission column with other words, and a single preceding tag can leave ambiguity unresolved.

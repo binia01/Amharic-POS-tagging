@@ -51,7 +51,7 @@ sentence_id	 token_id	 word     	 gold_tag
          71	        6	 !        	 PUNC
          95	        1	 የዱር      	 NP
          95	        2	 እንስሳት    	 N
-         95	        3	 ሊመጡ      	 V
+         95	        3	 ሊመጡ      	 VP
          95	        4	 ይችላሉ     	 V
          95	        5	 የሚለው     	 VREL
          95	        6	 ፍርሃት     	 N
@@ -61,13 +61,13 @@ sentence_id	 token_id	 word     	 gold_tag
          95	       10	 እረኞች     	 N
          95	       11	 ጋር       	 PREP
          95	       12	 በመሆን     	 VN
-         95	       13	 ሲዘፍኑ     	 V
+         95	       13	 ሲዘፍኑ     	 VP
          95	       14	 ያድራሉ     	 V
          95	       15	 ።        	 PUNC
          97	        1	 ዶ/ር      	 N
          97	        2	 ፋንታሁን    	 N
          97	        3	 አገኘሁ     	 V
-         97	        4	 በሚሉት     	 VREL
+         97	        4	 በሚሉት     	 VP
          97	        5	 የስኳር     	 NP
          97	        6	 መድ       	 N
          97	        7	 ኒት       	 N
@@ -82,14 +82,14 @@ sentence_id	 token_id	 word     	 gold_tag
          97	       16	 ለመባል     	 VN
          97	       17	 ሳይንሳዊ    	 ADJ
          97	       18	 ማስረጃዎች   	 N
-         97	       19	 እንደሌሉት   	 VREL
+         97	       19	 እንደሌሉት   	 VP
          97	       20	 ፣        	 PUNC
-         97	       21	 እንዲሁም    	 CONJ
-         97	       22	 በተለያዩ    	 ADJ
+         97	       21	 እንዲሁም    	 PRONP
+         97	       22	 በተለያዩ    	 VP
          97	       23	 ሳይንሳዊ    	 ADJ
          97	       24	 ሙከራዎች    	 N
          97	       25	 ማለፍ      	 VN
-         97	       26	 ሲኖርበት    	 V
+         97	       26	 ሲኖርበት    	 VP
          97	       27	 ይህ       	 PRON
          97	       28	 ሳይሆን     	 VP
          97	       29	 መድ       	 N
@@ -117,18 +117,18 @@ sentence_id	 token_id	 word     	 gold_tag
         224	        3	 የስም      	 NP
         224	        4	 ዝርዝራቸውን  	 N
         224	        5	 ይዘን      	 V
-        224	        6	 እንዲፈቱልን  	 V
+        224	        6	 እንዲፈቱልን  	 VP
         224	        7	 የጠየቅናቸውን 	 VREL
         224	        8	 እንኳን     	 ADV
         224	        9	 በሙሉ      	 ADJP
         224	       10	 አልፈቱልንም  	 V
         224	       11	 ።        	 PUNC
         236	        1	 ህውሀት     	 N
-        236	        2	 ቢዳከምም    	 VC
+        236	        2	 ቢዳከምም    	 VPC
         236	        3	 መከላከያው   	 N
         236	        4	 ውስጥ      	 PREP
         236	        5	 የበላይነቱ   	 NP
-        236	        6	 እንዳለ     	 VREL
+        236	        6	 እንዳለ     	 VP
         236	        7	 ነው       	 AUX
         236	        8	 ።        	 PUNC
         239	        1	 ኢትዮጵያውያን 	 N
@@ -150,7 +150,7 @@ sentence_id	 token_id	 word     	 gold_tag
         247	        5	 የጎበኟቸው   	 VREL
         247	        6	 የቅርብ     	 ADJ
         247	        7	 ሰዎቻቸው    	 N
-        247	        8	 እስካሁን    	 ADV
+        247	        8	 እስካሁን    	 NP
         247	        9	 ፍርድ      	 N
         247	       10	 ቤት       	 N
         247	       11	 አለመቅረባቸውን	 VN
@@ -171,7 +171,7 @@ sentence_id	 token_id	 word     	 gold_tag
         313	        3	 ኢንዱስትሪ   	 N
         313	        4	 100      	 NUMCR
         313	        5	 ዓመታትን    	 N
-        313	        6	 ሲያስቆጥር   	 V
+        313	        6	 ሲያስቆጥር   	 VP
         313	        7	 በ1963    	 NUMP
         313	        8	 ዓ        	 N
         313	        9	 ም        	 N
@@ -201,13 +201,13 @@ sentence_id	 token_id	 word     	 gold_tag
         367	       14	 ይላል      	 V
         367	       15	 ፦        	 PUNC
         367	       16	 ሁከቱ      	 N
-        367	       17	 ሲበርድ     	 V
+        367	       17	 ሲበርድ     	 VP
         367	       18	 ጳውሎስ     	 N
         367	       19	 ደቀ       	 N
         367	       20	 መዛሙርቱን   	 N
         367	       21	 አስጠራቸው   	 V
         367	       22	 ፤        	 PUNC
-        367	       23	 ካበረታታቸውና 	 VREL
+        367	       23	 ካበረታታቸውና 	 VPC
         367	       24	 ከተሰናበታቸው 	 VREL
         367	       25	 በኋላ      	 PREP
         367	       26	 ወደ       	 PREP
@@ -230,7 +230,7 @@ sentence_id	 token_id	 word     	 gold_tag
         387	        1	 ይልቁንስ    	 ADV
         387	        2	 እርስ      	 PRON
         387	        3	 በእርስ     	 PRONP
-        387	        4	 ሲጎሻሸሙ    	 V
+        387	        4	 ሲጎሻሸሙ    	 VP
         387	        5	 ፤        	 PUNC
         387	        6	 ለመገላገል   	 VN
         387	        7	 መሀል      	 N
@@ -243,7 +243,7 @@ sentence_id	 token_id	 word     	 gold_tag
         402	        1	 ሂደቱም     	 NC
         402	        2	 ሁሉንም     	 PRON
         402	        3	 ያሳተፈ     	 VREL
-        402	        4	 እንዲሆን    	 V
+        402	        4	 እንዲሆን    	 VP
         402	        5	 ረጅም      	 ADJ
         402	        6	 ጊዜ       	 N
         402	        7	 ፈጅቷል     	 V
@@ -272,7 +272,7 @@ sentence_id	 token_id	 word     	 gold_tag
         436	        7	 ከዕድገቱ    	 NP
         436	        8	 ጋር       	 PREP
         436	        9	 እየጨመረ    	 V
-        436	       10	 ላለው      	 VREL
+        436	       10	 ላለው      	 VP
         436	       11	 የነዋሪዎች   	 NP
         436	       12	 ፍላጐት     	 N
         436	       13	 ፈጣን      	 ADJ
@@ -297,7 +297,7 @@ sentence_id	 token_id	 word     	 gold_tag
         474	        8	 አባል      	 N
         474	        9	 የተሟላ     	 VREL
         474	       10	 መረጃ      	 N
-        474	       11	 እንዲኖረኝ   	 V
+        474	       11	 እንዲኖረኝ   	 VP
         474	       12	 እንኳ      	 ADV
         474	       13	 አይፈልጉም   	 V
         474	       14	 ።        	 PUNC
@@ -307,10 +307,10 @@ sentence_id	 token_id	 word     	 gold_tag
         504	        4	 ከጀመረበት   	 VREL
         504	        5	 ጊዜ       	 N
         504	        6	 አንሥቶ     	 PREP
-        504	        7	 በተለያዩ    	 ADJ
+        504	        7	 በተለያዩ    	 VP
         504	        8	 አህጉረ     	 N
         504	        9	 ስብከት     	 N
-        504	       10	 ባከናወነው   	 VREL
+        504	       10	 ባከናወነው   	 VP
         504	       11	 ሐዋርያዊ    	 ADJ
         504	       12	 ተግባር     	 N
         504	       13	 ከ        	 PREP
@@ -337,14 +337,14 @@ sentence_id	 token_id	 word     	 gold_tag
         566	       10	 ሰላማዊና    	 ADJC
         566	       11	 ያለምንም    	 PRONP
         566	       12	 እንከን     	 N
-        566	       13	 እንዲጠናቀቅ  	 V
+        566	       13	 እንዲጠናቀቅ  	 VP
         566	       14	 የሚፈለግበትን 	 VREL
         566	       15	 ሁሉ       	 PRON
         566	       16	 በተገቢው    	 ADJP
         566	       17	 መንገድ     	 N
         566	       18	 ማድረግ     	 VN
         566	       19	 ይኖርበታል   	 V
-        566	       20	 ሲሉ       	 V
+        566	       20	 ሲሉ       	 VP
         566	       21	 ያስረዳሉ    	 V
         566	       22	 ።        	 PUNC
         571	        1	 የንግድና    	 NPC

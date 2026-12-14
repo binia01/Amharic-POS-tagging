@@ -1,4 +1,5 @@
-Annotator 1 (name): 
-Annotator 2 (name, optional): 
+Annotator 1 (name): Binyam, Saron, Sisay
+Annotator 2 (name): Kibreab, Nati
 Date:
-How disagreements were resolved: 
+How disagreements were resolved: The annotators reviewed the 101 disagreements together, using WIC training tags as evidence for the final decisions.
+

@@ -26,7 +26,7 @@ Sentences from `demo_sentences.txt`, tagged with the saved model (`python tag.py
 | የኢትዮጵያ | NP | Noun with preposition |
 | ዋና | ADJ | Adjective |
 | ከተማ | N | Noun |
-| ናት * | V | Verb |
+| ናት * | N | Noun |
 | ። | PUNC | Punctuation |
 
 ## Sentence 3

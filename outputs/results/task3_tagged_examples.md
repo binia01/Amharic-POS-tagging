@@ -2,56 +2,43 @@
 
 `*` marks words outside the training vocabulary (mapped to <UNK>).
 
-## WIC test sentence 9
+## WIC validation sentence 134
 
 | word | predicted | gold | correct |
 |---|---|---|---|
-| ፕሬዚዳንቱ | N | N | ✓ |
-| ፣ | PUNC | PUNC | ✓ |
-| ተቅላይ | ADJ | ADJ | ✓ |
-| ሚኒስትሩና * | NC | NC | ✓ |
-| የውጪ | NP | NP | ✓ |
-| ጉዳይ | N | N | ✓ |
-| ሚኒስትር | N | N | ✓ |
-| አደጋው | N | N | ✓ |
-| የኢትዮጵያን | NP | NP | ✓ |
-| ህዝብ | N | N | ✓ |
-| እንዳሳዘነ * | VP | VP | ✓ |
-| ገለጹ | V | V | ✓ |
+| የኢትዮጵያ | NP | NP | ✓ |
+| የትምህርት | NP | NP | ✓ |
+| ሽፋን | N | N | ✓ |
+| በ6.4 * | NUMP | NUMP | ✓ |
+| በመቶ | NUMP | NUMP | ✓ |
+| ማደጉ * | N | VN | ✗ |
+| ተገለጸ | V | V | ✓ |
 | ። | PUNC | PUNC | ✓ |
 
-## WIC test sentence 238
+## WIC validation sentence 35
 
 | word | predicted | gold | correct |
 |---|---|---|---|
-| በድህነት | NP | NP | ✓ |
-| ቅነሳው | N | N | ✓ |
-| ሰነድ | N | N | ✓ |
-| የመንግስታዊ | ADJP | NP | ✗ |
-| ያልሆኑ | VREL | V | ✗ |
-| ድርጅቶች | N | N | ✓ |
-| ተሳትፎ | N | N | ✓ |
-| ከፍተኛ | ADJ | ADJ | ✓ |
-| እንደሆነ | VP | VP | ✓ |
+| የፈጠራ | NP | NP | ✓ |
+| ስራዎች | N | N | ✓ |
+| ለልማት | NP | NP | ✓ |
+| እንቅስቃሴ | N | N | ✓ |
+| አጋዥ | ADJ | N | ✗ |
+| ሃይል | N | N | ✓ |
+| መሆናቸው | VN | VN | ✓ |
 | ተጠቆመ | V | V | ✓ |
 | ። | PUNC | PUNC | ✓ |
 
-## WIC test sentence 245
+## WIC validation sentence 44
 
 | word | predicted | gold | correct |
 |---|---|---|---|
-| በአውደ | NP | ADJP | ✗ |
-| ትናቱ | N | N | ✓ |
-| ላይ | PREP | PREP | ✓ |
-| በኢትዮጵያ | NP | NP | ✓ |
-| የሚገኙ | VREL | VREL | ✓ |
-| መንግስታዊ | ADJ | VN | ✗ |
-| ያልሆኑ | VREL | AUX | ✗ |
-| ድርጅቶች | N | N | ✓ |
-| በሙሉ | ADV | UNC | ✗ |
-| መሳተፋቸውን | VN | VN | ✓ |
-| ዋልታ | N | N | ✓ |
-| እንፎርሜሽን | N | N | ✓ |
-| ማእከል | N | N | ✓ |
-| ዘግቧል | V | V | ✓ |
+| አለም | ADJ | N | ✗ |
+| አቀፍ | N | N | ✓ |
+| የሩጫ | NP | NP | ✓ |
+| ውድድር | N | N | ✓ |
+| በአዲስ | NP | NP | ✓ |
+| አበባ | N | NP | ✗ |
+| ሊካሄድ | V | V | ✓ |
+| ነው | AUX | AUX | ✓ |
 | ። | PUNC | PUNC | ✓ |

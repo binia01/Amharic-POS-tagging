@@ -1,0 +1,23 @@
+sentence_id	token_id	word	original_tag	corrected_tag	rule	evidence
+95	3	ሊመጡ	V	VP	B prefix	WIC verbs with ሊ-: 81% VP/VPC
+95	13	ሲዘፍኑ	V	VP	B prefix	WIC verbs with ሲ-: 90% VP/VPC
+97	4	በሚሉት	VREL	VP	B prefix	WIC verbs with በሚ-: 99% VP/VPC
+97	19	እንደሌሉት	VREL	VP	B prefix	WIC verbs with እንደ-: 90% VP/VPC
+97	21	እንዲሁም	CONJ	PRONP	A lexical	WIC training: 405 of 431 PRONP
+97	22	በተለያዩ	ADJ	VP	A lexical	WIC training: 94 of 115 VP
+97	26	ሲኖርበት	V	VP	B prefix	WIC verbs with ሲ-: 90% VP/VPC
+224	6	እንዲፈቱልን	V	VP	B prefix	WIC verbs with እንዲ-: 94% VP/VPC
+236	2	ቢዳከምም	VC	VPC	B prefix	WIC verbs with ቢ-: 96% VP/VPC
+236	6	እንዳለ	VREL	VP	A lexical	WIC training: 29 of 36 VP
+247	8	እስካሁን	ADV	NP	A lexical	WIC training: 50 of 50 NP
+313	6	ሲያስቆጥር	V	VP	B prefix	WIC verbs with ሲ-: 90% VP/VPC
+367	17	ሲበርድ	V	VP	B prefix	WIC verbs with ሲ-: 90% VP/VPC
+367	23	ካበረታታቸውና	VREL	VPC	B prefix	WIC verbs with ካ-: 99% VP/VPC
+387	4	ሲጎሻሸሙ	V	VP	B prefix	WIC verbs with ሲ-: 90% VP/VPC
+402	4	እንዲሆን	V	VP	A lexical	WIC training: 28 of 30 VP
+436	10	ላለው	VREL	VP	A lexical	WIC training: 10 of 11 VP
+474	11	እንዲኖረኝ	V	VP	B prefix	WIC verbs with እንዲ-: 94% VP/VPC
+504	7	በተለያዩ	ADJ	VP	A lexical	WIC training: 94 of 115 VP
+504	10	ባከናወነው	VREL	VP	B prefix	WIC verbs with ባ-: 96% VP/VPC
+566	13	እንዲጠናቀቅ	V	VP	B prefix	WIC verbs with እንዲ-: 94% VP/VPC
+566	20	ሲሉ	V	VP	A lexical	WIC training: 22 of 27 VP
