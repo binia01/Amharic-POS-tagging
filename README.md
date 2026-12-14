@@ -5,8 +5,9 @@ tagger for Amharic. It is trained on the manually annotated **WIC** corpus, deco
 **Viterbi algorithm written from scratch in log space**, and is applied to the unannotated
 **GPAC** corpus.
 
-Parameters are estimated by Maximum Likelihood (relative-frequency counts) with add-α
-smoothing; Forward-Backward and Baum-Welch are out of scope.
+The HMM uses add-α smoothing for π, A and B. Validation selects the rare-word
+threshold and either a single `<UNK>` column or surface-based unknown-word classes.
+Forward-Backward and Baum-Welch are out of scope.
 
 ---
 
@@ -41,27 +42,43 @@ Each file is checked against its size and checksum; interrupted downloads resume
 
 ## 3. Running everything
 
-One command retrains from the raw corpus and reproduces every reported number
-(all random seeds are fixed in `config.py`, seed 42):
+The pipeline trains one tagger, saves it under `outputs/model/`, and refreshes results
+under `outputs/results/`. All random seeds are fixed in `config.py` (seed 42).
 
 ```bash
 python main.py all
 ```
 
-Or step by step, in this order:
+The dashboard and command-line tagger both read this saved model. Run the full pipeline
+after changing training settings so predictions, metrics and plots stay in sync.
+Saved models that retain rare-word counts or interpolate with tag frequencies need
+retraining. The full run also assembles `outputs/results/report.md` from the current
+tables and the background in `pipeline/report_template.md`. The report and slides at
+the project root are earlier snapshots and do not update automatically.
+
+Run the synthetic unit tests with `python -m unittest discover -s tests -v`.
+
+The individual steps run in the following order.
 
 | Step | Command | Task |
 |---|---|---|
 | 1 | `python main.py preprocess` | Task 1: parse WIC into sentences, log every fix, split 80/10/10 by article |
-| 2 | `python main.py tune` | Task 2: try α ∈ {1, 0.1, 0.01, 0.001} × k ∈ {1, 2} × unknown-word mode ∈ {single, classes} on the **validation** set |
+| 2 | `python main.py tune` | Task 2: measure smoothing and rare-word settings on WIC validation data and select the final parameters |
 | 3 | `python main.py train` | Task 2: estimate π, A, B on the training set with the chosen settings and save them |
-| 4 | `python main.py evaluate` | Task 5: test-set metrics, baseline, confusion matrix (test set used once) |
-| 5 | `python main.py viterbi` | Task 3: worked example, underflow demo, tagged examples |
-| 6 | `python main.py demo` | Task 4: tag the sentences in `data/demo_sentences.txt` (not in WIC) |
+| 4 | `python main.py viterbi` | Task 3: worked example, underflow demo, tagged examples |
+| 5 | `python main.py demo` | Task 4: tag the sentences in `data/demo_sentences.txt` (not in WIC) |
+| 6 | `python main.py evaluate` | Task 5: test-set metrics, baseline, confusion matrix |
 | 7 | `python main.py gpac` | Task 6: tag 600 GPAC sentences, create the manual-annotation sheet |
 | 8 | *(fill the sheet by hand)* | Task 6: see `outputs/gpac/manual/README.md` |
 | 9 | `python main.py gpac-eval` | Task 6: accuracy and macro F1 against the manual tags (+ Cohen's κ) |
-| 10 | `python main.py errors` | Task 7: error analysis draft |
+| 10 | `python main.py errors` | Task 7: error analysis |
+
+For GPAC, keep every row in the manual sheets. The second annotator can leave tags
+blank. Evaluation checks the sentence IDs, token positions and words against the seeded
+sample, rejects invalid tags and stops when adjudication is incomplete. Existing manual
+labels are preserved. On a first run with empty sheets, complete the annotation and
+then run `python main.py gpac-eval` and `python main.py errors` for the remaining results.
+The combined six-chapter report is written at the end of `python main.py all`.
 
 Worked-example options:
 
@@ -99,10 +116,7 @@ streamlit run dashboard/app.py     # opens http://localhost:8501
 | 4 | POS tagger | `tag.py`, `dashboard/app.py`; demo in `outputs/results/task4_demo.md` |
 | 5 | Evaluation results | `outputs/results/task5_evaluation.md`, `task5_per_tag.csv`, `task5_confusion_normalised.csv`, `task5_top_confusions.csv`, `task5_baseline_comparison.csv`, `outputs/figures/confusion_matrix.png` |
 | 6 | GPAC output | Application: `outputs/gpac/gpac_auto_tagged.tsv` + `outputs/results/task6_gpac_application.md`. Evaluation: `outputs/gpac/manual/` + `outputs/results/task6_gpac_manual_eval.md` |
-| 7 | Error analysis | `outputs/results/task7_error_analysis.md`, `task7_examples.csv`, `task7_all_errors.csv` |
-| 8 | Technical report | `report.md` (structure: spec section 7) |
-| 9 | Source code + README | this repository |
-| 10 | Presentation | live demo: `tag.py` and the dashboard's *Viterbi walkthrough* page |
+| 7 | Error analysis | `outputs/results/task7_error_analysis.md`, `task7_examples.csv`, `task7_all_errors.csv`, `task7_verb_metrics.csv` |
 
 ## 6. Method in brief
 
@@ -114,25 +128,41 @@ attached punctuation (re-tokenised with the shared rules in `data/tokenizer.py`)
 mis-tagged punctuation. Punctuation is kept with its PUNC tag. The 31 original tags are
 kept.
 
-**Estimation (Task 2).** From the training set only:
+**Estimation (Task 2).** Compute add-α estimates from the WIC training split.
 
-- π(t) = (C(t₁ = t) + α) / (C(sentences) + α|T|)
-- A(t′ → t) = (C(t′, t) + α) / (C(t′, ·) + α|T|), counted only inside sentences
-- B(t, w) = (C(t, w) + α) / (C(t) + α(|V| + 1)), the +1 being `<UNK>`
+- πₐ(t) = (C(t₁ = t) + α) / (C(sentences) + α|T|)
+- Aₐ(t′ → t) = (C(t′, t) + α) / (C(t′, ·) + α|T|), counted only inside sentences
+- B(t, w) = (C(t, w) + α) / (C(t) + α(|V| + U))
 
-Training words with frequency ≤ k become `<UNK>`; at test time every word outside V maps
-to `<UNK>`. As the optional extension, unknown words can instead be split into classes by
-surface form (punctuation, digits, Latin letters, and Amharic prefix and suffix groups such as
-በ-/ከ-/የ- and -ና/-ን), giving |V| + U emission columns instead of |V| + 1. α, k and the
-unknown-word mode (single `<UNK>` or classes) are all chosen on the validation set.
+Only training forms with frequency greater than k enter V. Every occurrence of
+other words maps to the corresponding unknown column before emission counting.
+The same mapping applies during decoding. In `single` mode, U = 1. In `affixes`
+mode, the model uses 166 surface classes for Amharic prefixes and endings,
+punctuation, digit patterns and Latin text. The optional `verb_affixes` mode
+refines these classes using patterns learned from rare WIC training forms.
+At prediction time the class depends only on the spelling.
+
+**Validation.** The grid contains 30 candidates from α ∈ {1, 0.1, 0.01, 0.003, 0.001},
+k ∈ {1, 2} and the three unknown-word modes. Highest validation token accuracy wins.
+Ties use higher validation macro F1, then grid order. Every candidate is eligible.
+The model is fitted on WIC training articles only. WIC test and GPAC scores have
+been examined in earlier experiments. The current full run fixes the settings
+before evaluating the WIC test split once.
 
 **Decoding (Task 3).** `hmm/viterbi.py` keeps initialisation, recursion (with
 backpointers), termination and backtracking as separate functions, all in log space.
-Complexity is O(n·|T|²) time and O(n·|T|) memory.
+Complexity is O(n·|T|²) time and O(n·|T|) memory. The default worked example
+uses a small set of states including the winning path, with probabilities from
+the full model. The trace shows the full-model prediction for comparison. Three
+validation sentences illustrate tagging. The underflow example prints float32
+and float64 products alongside the log score for one long WIC test sentence.
 
 **Evaluation (Task 5).** Token accuracy (overall, known, unknown), per-tag P/R/F1, macro and
 weighted F1, a row-normalised confusion matrix with the top five confusions, and a
-most-frequent-tag baseline.
+most-frequent-tag baseline. Both systems use the same vocabulary. The baseline
+assigns each word outside V the most frequent tag overall. The per-tag tables
+and confusion matrix retain all 31 tags. Macro F1 averages over tags with gold
+support. Rows with zero gold support are zero in the normalised matrix.
 
 ## 7. Project structure
 
@@ -159,5 +189,5 @@ pipeline/
   steps.py                one function per pipeline step
   plots.py, report.py     figures and tables
 dashboard/                Streamlit GUI (app.py, ui.py, components/)
-outputs/                  everything the pipeline produces
+outputs/                  saved model, datasets, annotations and results
 ```

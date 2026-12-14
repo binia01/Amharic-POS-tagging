@@ -38,7 +38,7 @@ def tag_text(model: HMMTagger, text: str) -> None:
             print(f"  {w}{' ' * (col - _width(w))}{t.ljust(8)}{TAG_DESCRIPTIONS.get(t, '')}{mark}")
         n_unk = sum(unknown)
         if n_unk:
-            print(f"  ({n_unk} word{'s' if n_unk > 1 else ''} not seen in training, tagged via <UNK>)")
+            print(f"  ({n_unk} word{'s' if n_unk > 1 else ''} outside the vocabulary, tagged via <UNK>)")
 
 
 def main(argv=None) -> int:
@@ -55,11 +55,11 @@ def main(argv=None) -> int:
 
     try:
         model = HMMTagger.load(args.model)
-    except FileNotFoundError as exc:
+    except (FileNotFoundError, ValueError) as exc:
         print(exc, file=sys.stderr)
         return 1
     print(f"Loaded model: {len(model.tags)} tags, {len(model.vocab):,} known words, "
-          f"alpha={model.alpha}, k={model.unk_threshold}")
+          f"mode={model.unk_mode}, alpha={model.alpha}, k={model.unk_threshold}")
 
     if args.file:
         with open(args.file, encoding="utf-8-sig") as fh:

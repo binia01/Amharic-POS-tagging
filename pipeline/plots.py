@@ -63,19 +63,19 @@ def initial_probabilities(pi: pd.Series, path: Path) -> None:
 
 
 def tuning(df: pd.DataFrame, path: Path) -> None:
-    fig, ax = plt.subplots(figsize=(7, 4))
+    fig, ax = plt.subplots(figsize=(9, 5.5))
     group_cols = ["unk_mode", "unk_threshold"] if "unk_mode" in df.columns else ["unk_threshold"]
     for key, g in df.groupby(group_cols):
         key = key if isinstance(key, tuple) else (key,)
-        label = ", ".join(f"{c.replace('unk_threshold', 'k').replace('unk_mode', 'UNK')} = {v}"
-                          for c, v in zip(group_cols, key))
+        names = {"unk_threshold": "k", "unk_mode": "class"}
+        label = ", ".join(f"{names[c]}={v}" for c, v in zip(group_cols, key))
         g = g.sort_values("alpha")
         ax.plot(g["alpha"], g["val_accuracy"], marker="o", label=label)
     ax.set_xscale("log")
     ax.set_xlabel("α (log scale)")
     ax.set_ylabel("validation accuracy")
-    ax.set_title("Smoothing and unknown-word threshold (validation set)")
-    ax.legend()
+    ax.set_title("HMM settings on the validation set")
+    ax.legend(fontsize=8, ncol=2, loc="upper center", bbox_to_anchor=(0.5, -0.21))
     _save(fig, path)
 
 

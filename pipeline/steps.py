@@ -1,16 +1,15 @@
 """
-The pipeline, one function per step. `python main.py all` runs them in order
-and reproduces every reported number from the raw corpus.
+The pipeline, one function per step. `python main.py all` runs them in order.
 
     preprocess  Task 1  parse WIC, log decisions, split by article
-    tune        Task 2  choose alpha and k on the validation set
+    tune        Task 2  choose HMM settings on the validation set
     train       Task 2  estimate pi, A, B on the training set and save them
     evaluate    Task 5  test-set evaluation, baseline, confusion matrix
     viterbi     Task 3  worked example, underflow demo, tagged examples
     demo        Task 4  tag sentences that are not in WIC
     gpac        Task 6  tag 500+ GPAC sentences, make the manual-annotation sheet
     gpac-eval   Task 6  score the model against the manual GPAC annotation
-    errors      Task 7  error analysis draft
+    errors      Task 7  error analysis
 """
 
 from __future__ import annotations
@@ -25,8 +24,8 @@ import pandas as pd
 
 import config as C
 from data.download import ensure_gpac, ensure_wic
-from data.gpac import extract_sentences
-from data.tokenizer import SENTENCE_END, is_punct, tokenize
+from data.gpac import extract_sentences, manual_tokens, read_annotation, read_sample
+from data.tokenizer import is_punct, tokenize
 from data.tsv import read_tsv, write_tsv
 from data.wic import TAG_DESCRIPTIONS, WIC_TAGS, corpus_stats, load_split, parse_wic, save_split, split_articles
 from evaluation import error_analysis as EA
@@ -45,6 +44,8 @@ MANUAL_1 = C.MANUAL_DIR / "gpac_manual_annotator1.tsv"
 MANUAL_2 = C.MANUAL_DIR / "gpac_manual_annotator2.tsv"
 MANUAL_PRED = C.MANUAL_DIR / "gpac_manual_predictions.tsv"
 MANUAL_GOLD = C.MANUAL_DIR / "gpac_manual_gold.tsv"
+MANUAL_GOLD_ORIGINAL = C.MANUAL_DIR / "gpac_manual_gold_original.tsv"
+GOLD_CORRECTIONS = C.MANUAL_DIR / "gold_corrections.tsv"
 DISAGREEMENTS = C.MANUAL_DIR / "disagreements.tsv"
 
 
@@ -77,7 +78,7 @@ def _pairs(rows):
 def _model() -> HMMTagger:
     try:
         return HMMTagger.load(C.MODEL_DIR)
-    except FileNotFoundError as exc:
+    except (FileNotFoundError, ValueError) as exc:
         raise SystemExit(str(exc))
 
 
@@ -168,59 +169,79 @@ def preprocess() -> None:
 # Task 2
 # ---------------------------------------------------------------------------
 
+def _settings():
+    for mode in C.UNK_MODES:
+        for k in C.UNK_THRESHOLDS:
+            for alpha in C.ALPHAS:
+                yield dict(unk_mode=mode, unk_threshold=k, alpha=alpha)
+
+
+def _select_setting(rows):
+    best = max(range(len(rows)), key=lambda i: (rows[i]["val_accuracy"], rows[i]["val_macro_f1"]))
+    rule = ("Highest validation token accuracy wins. Ties use higher validation macro F1, "
+            "then the first setting in the configured grid.")
+    return best, rule
+
+
 def tune() -> None:
-    _header("Task 2: choosing alpha and k on the validation set")
+    _header("Task 2: choosing HMM settings on the validation set")
     _setup()
     train, val = _pairs(_split("train")), _pairs(_split("val"))
     gold = [t for _, t in val]
     rows = []
-    for mode in C.UNK_MODES:
-        for k in C.UNK_THRESHOLDS:
-            for alpha in C.ALPHAS:
-                model = HMMTagger(WIC_TAGS, alpha, k, mode).fit(train)
-                pred, unk = zip(*(model.predict_with_unknown(w) for w, _ in val))
-                res = score(gold, list(pred), list(unk), WIC_TAGS)
-                rows.append({"unk_mode": mode, "alpha": alpha, "unk_threshold": k,
-                             "vocab_size": len(model.vocab),
-                             "val_accuracy": res["accuracy"], "val_known_accuracy": res["known_accuracy"],
-                             "val_unknown_accuracy": res["unknown_accuracy"],
-                             "val_unknown_share": res["unknown_share"], "val_macro_f1": res["macro_f1"]})
-                print(f"  unk={mode:<7} k={k}  alpha={alpha:<6}  accuracy={res['accuracy']:.4f}  "
-                      f"unknown-word accuracy={res['unknown_accuracy']:.4f}  macro F1={res['macro_f1']:.4f}")
+    settings = list(_settings())
+    for params in settings:
+        model = HMMTagger(WIC_TAGS, **params).fit(train)
+        pred, unk = zip(*(model.predict_with_unknown(w) for w, _ in val))
+        res = score(gold, list(pred), list(unk), WIC_TAGS)
+        verbs = res["per_tag"].set_index("tag").reindex(["V", "VP", "VREL"]).fillna(0)
+        rows.append({**params, "vocab_size": len(model.vocab),
+                     "val_vp_precision": float(verbs.loc["VP", "precision"]),
+                     "val_v_recall": float(verbs.loc["V", "recall"]),
+                     "val_vrel_recall": float(verbs.loc["VREL", "recall"]),
+                     "val_verb_f1": float(verbs["f1"].mean()),
+                     "val_accuracy": res["accuracy"], "val_known_accuracy": res["known_accuracy"],
+                     "val_unknown_accuracy": res["unknown_accuracy"],
+                     "val_unknown_share": res["unknown_share"], "val_macro_f1": res["macro_f1"]})
+        print(f"  {params}  accuracy={res['accuracy']:.4f}  "
+              f"unknown-word accuracy={res['unknown_accuracy']:.4f}  macro F1={res['macro_f1']:.4f}")
     df = pd.DataFrame(rows)
-    best = df.sort_values(["val_accuracy", "val_macro_f1"], ascending=False).iloc[0]
-    chosen = {"alpha": float(best["alpha"]), "unk_threshold": int(best["unk_threshold"]),
-              "unk_mode": str(best["unk_mode"]), "val_accuracy": float(best["val_accuracy"]),
-              "chosen_by": "highest validation accuracy (ties broken by macro F1); test set not used"}
+    best, rule = _select_setting(rows)
+    chosen = {**settings[best], "val_accuracy": rows[best]["val_accuracy"],
+              "val_macro_f1": rows[best]["val_macro_f1"],
+              "val_verb_f1": rows[best]["val_verb_f1"], "chosen_by": rule, "grid": settings}
     CHOSEN.write_text(json.dumps(chosen, indent=2), encoding="utf-8")
     save_csv(df, R / "task2_tuning.csv")
     plots.tuning(df, F / "tuning.png")
+    description = (
+        "Each candidate uses the same α for π, A and B. Every training word of frequency ≤ k "
+        "is replaced before counting emissions. Single mode pools these words into one `<UNK>` "
+        "column. Affixes uses surface classes. Verb_affixes refines those classes with prefixes "
+        "and endings learned from rare WIC training forms. Verb metrics are diagnostic only."
+    )
     write_md(R / "task2_tuning.md", [
-        "# Task 2: Choosing α and k (validation set only)", "",
-        f"Grid: α ∈ {C.ALPHAS}, k ∈ {C.UNK_THRESHOLDS}, unknown-word mode ∈ {C.UNK_MODES}. "
-        "Models are trained on the training split and scored on the validation split. "
-        "The test split is not used.", "",
-        "- `single`: one <UNK> token (the |V| + 1 formula of the specification).",
-        "- `classes`: the optional extension: unknown words are split into classes by surface form "
-        "(punctuation, digits, Latin letters, Amharic prefix group × suffix group); see "
-        "`hmm/estimation.py`.", "",
-        md_table(df), "",
-        f"**Chosen:** unknown-word mode = {chosen['unk_mode']}, α = {chosen['alpha']}, "
-        f"k = {chosen['unk_threshold']} (validation accuracy {pct(chosen['val_accuracy'])}).", "",
+        "# Task 2 — Validation results", "", description, "",
+        "All candidates use the same WIC training and validation splits. " + rule, "", md_table(df), "",
+        f"**Chosen settings** `{settings[best]}`", "",
+        f"Validation accuracy **{pct(chosen['val_accuracy'])}**, macro F1 {chosen['val_macro_f1']:.4f}.", "",
         "![tuning](../figures/tuning.png)"])
-    print(f"\nChosen unk_mode={chosen['unk_mode']}, alpha={chosen['alpha']}, k={chosen['unk_threshold']}")
+    print(f"Chosen {settings[best]}  validation accuracy {pct(chosen['val_accuracy'])}, "
+          f"macro F1 {chosen['val_macro_f1']:.4f}")
 
 
 def train() -> None:
     _header("Task 2: estimating π, A and B")
     _setup()
-    if not CHOSEN.exists():
-        print("No tuning results yet, running the tuning step first.")
+    chosen = json.loads(CHOSEN.read_text(encoding="utf-8")) if CHOSEN.exists() else {}
+    settings = list(_settings())
+    if chosen.get("grid") != settings or not any(
+            all(chosen.get(k) == value for k, value in params.items()) for params in settings):
+        print("No matching tuning results. Selecting settings on WIC validation data.")
         tune()
-    chosen = json.loads(CHOSEN.read_text(encoding="utf-8"))
+        chosen = json.loads(CHOSEN.read_text(encoding="utf-8"))
     train_rows = _pairs(_split("train"))
     model = HMMTagger(WIC_TAGS, chosen["alpha"], chosen["unk_threshold"],
-                      chosen.get("unk_mode", "single")).fit(train_rows)
+                      chosen["unk_mode"]).fit(train_rows)
     model.save(C.MODEL_DIR, {"seed": C.SEED, "trained_on": "train split (80% of articles)",
                              "chosen_by": chosen["chosen_by"]})
     tags = model.tags
@@ -266,6 +287,9 @@ def train() -> None:
         unk_text = (f"|V| = {len(model.vocab):,} (+{U} unknown-word classes). "
                     f"{meta['train_tokens_mapped_to_unk']:,} training tokens (frequency ≤ k) were replaced by "
                     "their unknown-word class.")
+        if model.unk_mode == "verb_affixes":
+            unk_text += (f" The model learned {len(meta['verb_classes'])} additional groups from "
+                         "WIC training words using prefixes and endings associated with verb tags.")
         emission_text = (f"- **Emission** B(t, w) = (C(t, w) + α) / (C(t) + α(|V| + U)), U = {U}: the optional "
                          "extension of the specification. Instead of one <UNK> column there is one column per "
                          "unknown-word class (punctuation, digits, Latin letters, Amharic prefix group × suffix "
@@ -273,11 +297,11 @@ def train() -> None:
         unk_counts = c.emissions[:, len(model.vocab):]
         best_tag = [tags[int(np.argmax(unk_counts[:, j]))] if unk_counts[:, j].sum() else "—"
                     for j in range(U)]
-        cls_df = pd.DataFrame({"class": model.unk_tokens, "training tokens": unk_counts.sum(axis=0).astype(int),
+        cls_df = pd.DataFrame({"class": model.unk_tokens, "count mass": unk_counts.sum(axis=0),
                                "most frequent tag": best_tag})
         class_table = ["## Unknown-word classes", "",
-                       "How many rare training tokens fell into each class, and their most frequent tag:", "",
-                       md_table(cls_df[cls_df["training tokens"] > 0].sort_values("training tokens",
+                       "Counts contributed by rare words and the most frequent tag for each class", "",
+                       md_table(cls_df[cls_df["count mass"] > 0].sort_values("count mass",
                                                                                 ascending=False)), ""]
     write_md(R / "task2_parameters.md", [
         "# Task 2: HMM parameters", "",
@@ -293,10 +317,10 @@ def train() -> None:
         "Viterbi path through it; add-α gives every event a small non-zero probability.", "",
         "## π (initial probabilities)", "", md_table(pi_df.sort_values("pi", ascending=False)), "",
         "## A (transitions)", "",
-        "Full |T| × |T| matrix: `outputs/model/transitions.csv` (counts in `transition_counts.csv`).", "",
+        "Full |T| × |T| matrix: `../model/transitions.csv` (counts in `transition_counts.csv`).", "",
         "![transitions](../figures/transition_heatmap.png)", "",
         "## B (emissions): top words per tag", "",
-        "Full matrix: `outputs/model/emissions_full.csv.gz`; top 10 per tag: `task2_top_emissions.csv`.", "",
+        "Full matrix: `../model/emissions_full.csv.gz`; top 10 per tag: `task2_top_emissions.csv`.", "",
         md_table(top5), "", *class_table])
     print(f"Saved model to {C.MODEL_DIR}  (|T|={len(tags)}, |V|={len(model.vocab):,}, "
           f"alpha={model.alpha}, k={model.unk_threshold}, unknown words: {model.unk_mode})")
@@ -306,12 +330,13 @@ def train() -> None:
 # Task 5
 # ---------------------------------------------------------------------------
 
-def evaluate() -> None:
+def evaluate(test=None) -> None:
     _header("Task 5: evaluation on the WIC test set")
     _setup()
     model = _model()
     train_rows = _pairs(_split("train"))
-    test = _split("test")
+    if test is None:
+        test = _split("test")
     gold = [t for _, _, t in test]
 
     hmm_pred, unknown = [], []
@@ -356,7 +381,7 @@ def evaluate() -> None:
         {"measure": "accuracy (known words)", "value": r_hmm["known_accuracy"], "tokens": r_hmm["known_tokens"]},
         {"measure": "accuracy (unknown words → <UNK>)", "value": r_hmm["unknown_accuracy"],
          "tokens": r_hmm["unknown_tokens"]},
-        {"measure": "macro F1 (tags weighted equally)", "value": r_hmm["macro_f1"], "tokens": r_hmm["tokens"]},
+        {"measure": "macro F1 (gold-supported tags weighted equally)", "value": r_hmm["macro_f1"], "tokens": r_hmm["tokens"]},
         {"measure": "weighted F1 (by tag frequency)", "value": r_hmm["weighted_f1"], "tokens": r_hmm["tokens"]},
     ])
     reliable = per_tag[per_tag["support"] >= 20].sort_values("f1_hmm", ascending=False)
@@ -371,12 +396,14 @@ def evaluate() -> None:
 
     write_md(R / "task5_evaluation.md", [
         "# Task 5: Evaluation on the WIC test set", "",
-        "The test split was used once, after α and k were fixed on the validation split. "
+        "Settings were selected on WIC validation data. This test split has been evaluated previously. "
         "Unknown words are words outside the training vocabulary V (mapped to <UNK>).", "",
         "## Overall", "", md_table(overall), "",
         "## Baseline comparison", "",
-        "Baseline: each known word gets its most frequent training tag; unseen words get the most "
-        f"frequent tag overall ({baseline.default_tag}).", "",
+        "Baseline: every word seen in training gets its most frequent training tag, including words the "
+        "HMM maps to <UNK> because they occur only k times; words never seen in training get the most "
+        f"frequent tag overall ({baseline.default_tag}). Known and unknown are counted with the HMM's "
+        "vocabulary V for both systems, so they are scored on the same tokens.", "",
         md_table(comparison), "",
         md_table(summary), "",
         "## Per-tag precision, recall and F1", "",
@@ -384,18 +411,20 @@ def evaluate() -> None:
                           "f1_hmm", "f1_baseline"]]), "",
         "![per-tag F1](../figures/per_tag_f1.png)", "",
         "## Confusion matrix", "",
-        "Row-normalised (each row sums to 1): `task5_confusion_normalised.csv`; raw counts: "
+        "Row-normalised (rows with gold tokens sum to 1, absent tags have zero rows): `task5_confusion_normalised.csv`; raw counts: "
         "`task5_confusion_counts.csv`.", "",
         "![confusion](../figures/confusion_matrix.png)", "",
         "### Five most frequent confusions", "", md_table(r_hmm["top_confusions"]), "",
-        "## Interpretation (draft, edit before submitting)", "",
+        "## Interpretation", "",
         "Best tags (at least 20 test tokens):", "", *describe(best3), "",
         "Worst tags (at least 20 test tokens):", "", *describe(worst3), "",
         f"The HMM is {100 * (r_hmm['accuracy'] - r_base['accuracy']):+.2f} accuracy points and "
-        f"{r_hmm['macro_f1'] - r_base['macro_f1']:+.3f} macro F1 away from the baseline; that "
-        "difference is what the transition model (context) adds. Known-word accuracy "
+        f"{r_hmm['macro_f1'] - r_base['macro_f1']:+.3f} macro F1 away from the baseline. "
+        "The models differ in their use of context and word forms. Known-word accuracy "
         f"{pct(r_hmm['known_accuracy'])} vs unknown-word accuracy {pct(r_hmm['unknown_accuracy'])} "
-        "shows how much the rich Amharic morphology (many unseen word forms) costs."])
+        "measures the gap between word-specific and pooled emissions. Predictable forms and "
+        "consistent local contexts can make tags easier. Rare forms share an emission column "
+        "with other words, and a single preceding tag can leave ambiguity unresolved."])
 
     print(overall.to_string(index=False))
     print()
@@ -434,33 +463,26 @@ def _brute_force(obs, log_pi, log_A, log_B, limit: int = 5_000_000):
     return path, float(scores.flat[best]), n_tags ** n
 
 
-def viterbi_demo(sentence: Optional[str] = None, restrict_tags: Optional[Sequence[str]] = None) -> None:
+def _test_texts(test=None):
+    """The worked example, duplicate check and coverage comparison need only words."""
+    rows = _split("test") if test is None else test
+    return {sid: words for sid, words, _ in rows}
+
+
+def viterbi_demo(sentence: Optional[str] = None, restrict_tags: Optional[Sequence[str]] = None,
+                 *, test_texts=None) -> None:
     _header("Task 3: Viterbi worked example and underflow demonstration")
     _setup()
     model = _model()
-    test = _split("test")
-
-    # ---- choose the sentence -------------------------------------------
-    gold = None
-    if sentence:
-        words = tokenize(sentence)
-        origin = "typed on the command line"
-    else:
-        # A clean sentence of 3-4 words plus final punctuation, preferably all known words.
-        def clean(w):
-            n_words = sum(1 for x in w if not is_punct(x))
-            return (3 <= n_words <= 4 and not is_punct(w[0]) and w[-1] in SENTENCE_END
-                    and not any(is_punct(x) for x in w[:-1]))
-        candidates = [x for x in test if clean(x[1])]
-        all_known = [x for x in candidates if all(model.is_known(v) for v in x[1])]
-        if all_known or candidates:
-            sid, words, gold = (all_known or candidates)[0]
-            origin = (f"WIC test sentence {sid}: the first test sentence with 3–4 words and final "
-                      f"punctuation{' whose words are all in the vocabulary' if all_known else ''}")
-        else:
-            sid, w, t = min(test, key=lambda x: len(x[1]))
-            words, gold = w[:4], t[:4]
-            origin = f"the first four tokens of WIC test sentence {sid}"
+    words = tokenize(sentence or C.TRACE_SENTENCE)
+    if not words:
+        raise SystemExit("The worked example needs at least one token.")
+    origin = "command line" if sentence else "fixed WIC example"
+    full_tags = model.predict(words)
+    if not sentence and not restrict_tags:
+        # Retain the winning path and model order for deterministic tie breaking.
+        selected = set(C.TRACE_TAGS).union(full_tags)
+        restrict_tags = [tag for tag in model.tags if tag in selected]
 
     # ---- tag subset (optional, for a hand trace on paper) ---------------
     if restrict_tags:
@@ -477,27 +499,28 @@ def viterbi_demo(sentence: Optional[str] = None, restrict_tags: Optional[Sequenc
     obs, unknown = model.encode(words)
     tr = viterbi(obs, log_pi, log_A, log_B)
     out_tags = [tags[i] for i in tr.path]
-    full_tags = model.predict(words)
     n = len(words)
 
     md = ["# Task 3: Viterbi worked example", "",
           f"Sentence ({origin}): **{' '.join(words)}**", "",
-          "All values are natural logarithms. Positions are numbered 1..n as in the specification.", ""]
+          "Log scores use natural logarithms. Positions are numbered 1..n as in the specification.", ""]
     if restrict_tags:
         md += [f"State space restricted to {len(tags)} tags for a hand trace: {', '.join(tags)}. "
                "Probabilities are the full model's, not renormalised.", ""]
     obs_rows = [{"position": i + 1, "word": w,
-                 "column in B": (f"{model.columns[o]} (unknown word)" if u else f"V[{o}]"),
-                 **({"gold tag": gold[i]} if gold else {})}
+                 "column in B": (f"{model.columns[o]} (unknown word)" if u else f"V[{o}]")}
                 for i, (w, o, u) in enumerate(zip(words, obs, unknown))]
     md += ["## Words and emission columns", "", md_table(pd.DataFrame(obs_rows)), ""]
 
     md += ["## Parameters used", "", "### π and B", ""]
     pb = pd.DataFrame({"tag": tags, "π(t)": np.exp(log_pi), "log π(t)": log_pi})
     for i, w in enumerate(words):
+        pb[f"B(t, w{i + 1}={w})"] = model.B[idx, obs[i]]
         pb[f"log B(t, w{i + 1}={w})"] = log_B[:, obs[i]]
-    md += [md_table(pb), ""]
+    md += [md_table(pb, floatfmt=".7g"), ""]
     if len(tags) <= 10:
+        md += ["### A (rows t′ → columns t)", "",
+               md_table(pd.DataFrame(np.exp(log_A), index=tags, columns=tags), index=True, floatfmt=".7g"), ""]
         a_df = pd.DataFrame(log_A, index=tags, columns=tags)
         md += ["### log A (rows t′ → columns t)", "", md_table(a_df, index=True), ""]
     else:
@@ -542,8 +565,6 @@ def viterbi_demo(sentence: Optional[str] = None, restrict_tags: Optional[Sequenc
         md.append(f"- position {i}: t* = ψ{i + 1}({out_tags[i]}) = {out_tags[i - 1]}")
     result = pd.DataFrame({"position": range(1, n + 1), "word": words, "Viterbi tag": out_tags,
                            "unknown": ["yes" if u else "" for u in unknown]})
-    if gold:
-        result["gold tag"] = gold
     md += ["", "## Output", "", md_table(result), ""]
     if restrict_tags:
         md.append(f"Full-tagset model output for comparison: {' '.join(full_tags)}"
@@ -552,7 +573,7 @@ def viterbi_demo(sentence: Optional[str] = None, restrict_tags: Optional[Sequenc
         md.append(f"Check: `HMMTagger.predict` gives {' '.join(full_tags)} — "
                   f"{'matches' if full_tags == out_tags else 'DOES NOT match'} the trace above.")
     md += ["", "Complexity: O(n·|T|²) time and O(n·|T|) memory "
-           f"(here n = {n}, |T| = {len(tags)}: {n * len(tags) ** 2:,} candidate scores)."]
+           f"(here n = {n}, |T| = {len(tags)}: {(n - 1) * len(tags) ** 2:,} transition candidates)."]
 
     # ---- check by brute force -------------------------------------------
     checks = [(f"{len(tags)} tags (this trace)" if restrict_tags else f"all {len(tags)} tags",
@@ -566,7 +587,7 @@ def viterbi_demo(sentence: Optional[str] = None, restrict_tags: Optional[Sequenc
         bf = _brute_force(obs, lp, la, lb)
         if bf is None:
             rows.append({"state space": label, "possible tag sequences": f"{len(names) ** n:,}",
-                         "Viterbi candidate scores": f"{n * len(names) ** 2:,}",
+                         "Viterbi candidate scores": f"{(n - 1) * len(names) ** 2:,}",
                          "best sequence (brute force)": "too many to list", "log P": "",
                          "same as Viterbi?": "not checked"})
             continue
@@ -575,7 +596,7 @@ def viterbi_demo(sentence: Optional[str] = None, restrict_tags: Optional[Sequenc
                 "same score (tie)" if np.isclose(b_score, v_score) else "NO")
         verdicts.append(same)
         rows.append({"state space": label, "possible tag sequences": f"{count:,}",
-                     "Viterbi candidate scores": f"{n * len(names) ** 2:,}",
+                     "Viterbi candidate scores": f"{(n - 1) * len(names) ** 2:,}",
                      "best sequence (brute force)": " ".join(names[j] for j in b_path),
                      "log P": f"{b_score:.4f}", "same as Viterbi?": same})
     big_n, n_tags = 25, len(model.tags)
@@ -589,7 +610,7 @@ def viterbi_demo(sentence: Optional[str] = None, restrict_tags: Optional[Sequenc
              if "not checked" in [r["same as Viterbi?"] for r in rows] else []),
            f"Brute force grows as |T|ⁿ, Viterbi as n·|T|². For a {big_n}-word sentence with "
            f"{n_tags} tags, brute force would need about {_sci(n_tags ** big_n)} sequences; Viterbi "
-           f"needs {big_n * n_tags ** 2:,} candidate scores."]
+           f"needs {(big_n - 1) * n_tags ** 2:,} candidate scores."]
     write_md(R / "task3_worked_example.md", md)
     print(f"Worked example: {' '.join(words)}")
     print("Viterbi tags:  " + " ".join(out_tags))
@@ -597,64 +618,72 @@ def viterbi_demo(sentence: Optional[str] = None, restrict_tags: Optional[Sequenc
         print(f"Brute force, {r['state space']}: {r['possible tag sequences']} sequences -> "
               f"{r['best sequence (brute force)']} (same as Viterbi: {r['same as Viterbi?']})")
 
-    # ---- underflow demonstration ---------------------------------------
-    def raw_vs_log(seq):
-        """Probability of the best path as a plain float64 product and as a log sum."""
-        tr_s, _ = model.trace(seq)
-        obs_s, _ = model.encode(seq)
-        p = float(model.pi[tr_s.path[0]] * model.B[tr_s.path[0], obs_s[0]])
-        zero, small = None, p
-        for i in range(1, len(tr_s.path)):
-            p = p * float(model.A[tr_s.path[i - 1], tr_s.path[i]]) * float(model.B[tr_s.path[i], obs_s[i]])
-            if p > 0:
-                small = p
-            elif zero is None:
-                zero = i + 1
-        return p, zero, small, tr_s.score
+    # ---- underflow: raw products along the Viterbi path vs the log score ----
+    if test_texts is None:
+        test_texts = _test_texts()
+    sid, seq = max(test_texts.items(), key=lambda row: len(row[1]))
 
-    def result_lines(p, zero, small, score_):
-        return ["| method | value |", "|---|---|",
-                f"| raw product π·B·A·B·… in float64 | `{p!r}` |",
-                f"| sum of logs (Viterbi score) | `{score_:.4f}` (natural log) |",
-                f"| same, in base 10 | ≈ 10^{score_ / np.log(10):.1f} |", "",
-                (f"The raw product reached exactly 0.0 at token {zero}; just before that it was "
-                 f"{small:.3e}." if zero else
-                 f"The raw product did not reach 0.0 but fell to {p:.3e}, close to the float64 limit.")]
+    def raw_products(words):
+        """Multiply pi, A and B along the Viterbi path in float32 and float64."""
+        trace, _ = model.trace(words)
+        encoded, _ = model.encode(words)
+        out = {}
+        for dtype in (np.float32, np.float64):
+            product, first_zero = dtype(1), None
+            with np.errstate(under="ignore"):
+                for i, tag in enumerate(trace.path):
+                    prior = model.pi[tag] if i == 0 else model.A[trace.path[i - 1], tag]
+                    product *= dtype(prior)
+                    product *= dtype(model.B[tag, encoded[i]])
+                    if product == 0 and first_zero is None:
+                        first_zero = i + 1
+            out[dtype.__name__] = (float(product), first_zero)
+        return out, trace.score
 
-    sid, words_l, _ = max(test, key=lambda x: len(x[1]))
-    prod, zero_at, smallest, score_l = raw_vs_log(words_l)
-    md = ["# Task 3: Why log space (underflow demonstration)", "",
-          "Multiplying many probabilities in float64 shrinks the result towards the smallest number "
-          f"float64 can hold (about {np.finfo(float).tiny:.1e} normal, 4.9e-324 subnormal), after "
-          "which it becomes exactly 0.0. Adding log probabilities never has this problem.", "",
-          f"## 1. The longest WIC test sentence (sentence {sid}, {len(words_l)} tokens)", "",
-          *result_lines(prod, zero_at, smallest, score_l), "",
-          f"Sentence: {' '.join(words_l)}", ""]
+    def table_rows(label, words):
+        res, score = raw_products(words)
+        rows = [{"sequence": label, "tokens": len(words), "precision": name, "raw product": repr(p),
+                 "first zero (token)": z or "none", "log score": score} for name, (p, z) in res.items()]
+        for r in rows:
+            print(f"Underflow, {label} ({r['precision']}): raw product {r['raw product']}, "
+                  f"log score {score:.4f}")
+        return rows, res, score
 
-    if zero_at is None:
-        # The longest test sentence is not long enough to underflow, so join consecutive
-        # test sentences into one long sequence for this numerical demonstration only.
-        seq, used = [], 0
-        for _, w_j, _ in test:
-            seq, used = seq + list(w_j), used + 1
-            if len(seq) <= len(words_l):
-                continue
-            p_j, zero_j, small_j, score_j = raw_vs_log(seq)
-            if zero_j or len(seq) > 2000:
+    products, res, score = table_rows(f"longest test sentence ({sid})", seq)
+    joined_note = []
+    if res["float64"][0] > 0:
+        # In float64 even the longest sentence stays above the limit, so consecutive test
+        # sentences are decoded as one sequence, for this demonstration only, until it underflows.
+        joined, used = [], 0
+        for words in test_texts.values():
+            joined, used = joined + list(words), used + 1
+            if len(joined) > len(seq) and (raw_products(joined)[0]["float64"][0] == 0 or len(joined) > 2000):
                 break
-        md += [f"## 2. A longer sequence: the first {used} test sentences joined ({len(seq)} tokens)", "",
-               "The longest single sentence stays just above the limit, so consecutive test sentences "
-               "were decoded as one sequence to show the product reaching 0.0. This is only for the "
-               "demonstration; during tagging every sentence is decoded on its own.", "",
-               *result_lines(p_j, zero_j, small_j, score_j), ""]
-        print(f"Underflow demo: {len(words_l)}-token sentence -> raw product {prod!r}; "
-              f"{len(seq)}-token sequence -> raw product {p_j!r}, log score {score_j:.2f}")
-    else:
-        print(f"Underflow demo: raw product = {prod!r}, log score = {score_l:.2f}")
-    write_md(R / "task3_underflow.md", md)
+        more, res_j, score_j = table_rows(f"first {used} test sentences joined", joined)
+        products += more
+        zero_j = res_j["float64"][1]
+        joined_note = [
+            f"In float64 the longest sentence stays above the limit, so the first {used} test sentences "
+            f"were decoded as one {len(joined)}-token sequence for this demonstration only. " +
+            (f"Its float64 product reaches 0.0 at token {zero_j}, while the log score is still "
+             f"{score_j:.2f}. " if zero_j else
+             f"Its float64 product falls to {res_j['float64'][0]:.3e}. ") +
+            "During tagging every sentence is decoded on its own.", ""]
+    write_md(R / "task3_underflow.md", [
+        "# Task 3: Numerical underflow", "",
+        f"Longest WIC test sentence {sid} ({len(seq)} tokens)", "", " ".join(seq), "",
+        "Each product multiplies the initial, transition and emission probabilities along the "
+        "Viterbi path. A zero marks the point where rounding loses the entire product.", "",
+        md_table(pd.DataFrame(products)), "",
+        *joined_note,
+        f"For the longest sentence, summing natural logs gives **{score:.6f}**; the product is "
+        f"approximately 10^({score / np.log(10):.2f}). The smallest positive float32 is about 1.4e-45 "
+        "and the smallest positive float64 about 4.9e-324. Log scores keep the path comparison "
+        "meaningful even when a raw product rounds to zero."
+    ])
 
     # ---- tagged examples (three sentences, one with an unknown word) ----
-    short = [x for x in test if 5 <= len(x[1]) <= 15]
+    short = [x for x in _split("val") if 5 <= len(x[1]) <= 15]
     with_unk = next((x for x in short if any(not model.is_known(w) for w in x[1])), None)
     others = [x for x in short if x is not with_unk][:2]
     chosen = ([with_unk] if with_unk else []) + others
@@ -662,7 +691,7 @@ def viterbi_demo(sentence: Optional[str] = None, restrict_tags: Optional[Sequenc
           "`*` marks words outside the training vocabulary (mapped to <UNK>).", ""]
     for sid, w, g in chosen:
         p, u = model.predict_with_unknown(w)
-        md += [f"## WIC test sentence {sid}", "",
+        md += [f"## WIC validation sentence {sid}", "",
                md_table(pd.DataFrame({"word": [x + (" *" if uu else "") for x, uu in zip(w, u)],
                                       "predicted": p, "gold": g,
                                       "correct": ["✓" if a == b else "✗" for a, b in zip(p, g)]})), ""]
@@ -674,11 +703,14 @@ def viterbi_demo(sentence: Optional[str] = None, restrict_tags: Optional[Sequenc
 # Task 4 demo
 # ---------------------------------------------------------------------------
 
-def demo() -> None:
+def demo(*, test_texts=None) -> None:
     _header("Task 4: tagging sentences that are not in WIC")
     _setup()
     model = _model()
-    wic_sentences = {tuple(w) for name in ("train", "val", "test") for _, w, _ in _split(name)}
+    if test_texts is None:
+        test_texts = _test_texts()
+    wic_sentences = {tuple(w) for name in ("train", "val") for _, w, _ in _split(name)}
+    wic_sentences.update(tuple(words) for words in test_texts.values())
     lines = [ln.strip() for ln in C.DEMO_SENTENCES.read_text(encoding="utf-8").splitlines() if ln.strip()]
     md = ["# Task 4: Tagger demonstration", "",
           f"Sentences from `{C.DEMO_SENTENCES.name}`, tagged with the saved model "
@@ -749,7 +781,7 @@ WIC tags what is attached to the word, not just its basic part of speech:
 """ + "\n".join(f"| {t} | {d} |" for t, d in TAG_DESCRIPTIONS.items()) + "\n"
 
 
-def gpac() -> None:
+def gpac(*, test_texts=None) -> None:
     _header("Task 6: applying the tagger to GPAC")
     _setup()
     gpac_path = ensure_gpac(C.RAW_DIR)
@@ -757,6 +789,17 @@ def gpac() -> None:
     sentences, rep = extract_sentences(
         gpac_path, C.GPAC_N_SENTENCES, C.GPAC_WINDOWS, C.GPAC_WINDOW_BYTES,
         C.GPAC_MIN_TOKENS, C.GPAC_MAX_TOKENS, C.GPAC_MIN_ETHIOPIC, C.SEED)
+
+    if len(sentences) != C.GPAC_N_SENTENCES:
+        raise SystemExit(f"Expected {C.GPAC_N_SENTENCES} GPAC sentences, found {len(sentences)}.")
+    tokens = manual_tokens(sentences, C.GPAC_MANUAL_N, C.SEED)
+    # Keep the previous sample intact if the new draw would invalidate annotations.
+    for path in (MANUAL_1, MANUAL_2, MANUAL_GOLD):
+        if path.exists():
+            try:
+                read_annotation(path, tokens, TAG_DESCRIPTIONS)
+            except ValueError as exc:
+                raise SystemExit(f"GPAC sample cannot be replaced. {exc}") from exc
 
     rows, unk_words, pred_tags = [], Counter(), Counter()
     n_tok = n_unk = n_word = n_word_unk = 0
@@ -780,7 +823,9 @@ def gpac() -> None:
     unk_df = pd.DataFrame(unk_words.most_common(), columns=["word", "count"])
     save_csv(unk_df, C.GPAC_DIR / "gpac_unknown_words.csv")
 
-    test_words = [w for _, ws, _ in _split("test") for w in ws]
+    if test_texts is None:
+        test_texts = _test_texts()
+    test_words = [w for ws in test_texts.values() for w in ws]
     wic_unk = float(np.mean([not model.is_known(w) for w in test_words]))
     train_tags = Counter(t for _, _, ts in _split("train") for t in ts)
     total_train = sum(train_tags.values())
@@ -789,17 +834,16 @@ def gpac() -> None:
     dist = dist.sort_values("WIC training share", ascending=False)
 
     # ---- manual-evaluation sheet (never overwritten once it exists) ------
-    rng = np.random.default_rng(C.SEED + 2)
-    sample_ids = sorted(int(x) + 1 for x in rng.choice(
-        len(sentences), size=min(C.GPAC_MANUAL_N, len(sentences)), replace=False))
-    sheet = [(sid, i + 1, w, "") for sid in sample_ids for i, w in enumerate(sentences[sid - 1])]
+    sample_ids = list(dict.fromkeys(sid for sid, _, _ in tokens))
+    sheet = [(*token, "") for token in tokens]
     created = []
     for path in (MANUAL_1, MANUAL_2):
         if not path.exists():
             write_tsv(path, ["sentence_id", "token_id", "word", "gold_tag"], sheet)
             created.append(path.name)
     guide = C.MANUAL_DIR / "README.md"
-    guide.write_text(ANNOTATION_GUIDE, encoding="utf-8")
+    if not guide.exists():
+        guide.write_text(ANNOTATION_GUIDE, encoding="utf-8")
     info = C.MANUAL_DIR / "annotators.txt"
     if not info.exists():
         info.write_text("Annotator 1 (name):\nAnnotator 2 (name, optional):\nDate:\n"
@@ -840,92 +884,79 @@ def gpac() -> None:
         "### First five tagged sentences (`*` = unknown word)", "", *examples,
         "## Evaluation (manual sample)", "",
         f"{len(sample_ids)} sentences were drawn for manual tagging (ids {', '.join(map(str, sample_ids))}). "
-        "Fill `outputs/gpac/manual/gpac_manual_annotator1.tsv` (see the README there), then run "
-        "`python main.py gpac-eval`. Results go to `task6_gpac_manual_eval.md`."])
+        + ("Their evaluation is in `task6_gpac_manual_eval.md`." if MANUAL_GOLD.exists() else
+           "Fill `outputs/gpac/manual/gpac_manual_annotator1.tsv` (see the README there), then run "
+           "`python main.py gpac-eval`. Results go to `task6_gpac_manual_eval.md`.")])
     print(f"Tagged {len(sentences)} GPAC sentences ({n_tok:,} tokens); "
           f"unknown share {pct(n_unk / max(n_tok, 1))} (WIC test: {pct(wic_unk)})")
     if created:
         print(f"Created annotation sheet(s): {', '.join(created)} in {C.MANUAL_DIR}")
 
 
-def _read_annotation(path):
-    rows = read_tsv(path)
-    missing = sum(1 for r in rows if not r.get("gold_tag", "").strip())
-    invalid = sorted({r["gold_tag"].strip() for r in rows
-                      if r.get("gold_tag", "").strip() and r["gold_tag"].strip() not in TAG_DESCRIPTIONS})
-    return rows, missing, invalid
-
-
 def gpac_eval() -> bool:
     _header("Task 6: evaluation against the manual GPAC annotation")
     _setup()
-    if not MANUAL_1.exists():
-        print("No annotation sheet yet. Run: python main.py gpac")
+    # Validate every available sheet against the sampled text before any scoring
+    # or file writes. Matching the sheets to one another alone misses shared edits.
+    try:
+        sample = read_sample(C.GPAC_DIR / "gpac_sentences.tsv", C.GPAC_N_SENTENCES)
+        expected = manual_tokens(sample, C.GPAC_MANUAL_N, C.SEED)
+        sheets = {path: read_annotation(path, expected, TAG_DESCRIPTIONS)
+                  for path in (MANUAL_1, MANUAL_2, MANUAL_GOLD) if path.exists()}
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"GPAC evaluation stopped. {exc}") from exc
+
+    primary = sheets.get(MANUAL_1)
+    secondary = sheets.get(MANUAL_2)
+    adjudicated = sheets.get(MANUAL_GOLD)
+    if not primary and not adjudicated:
+        print("No annotations available in outputs/gpac/manual/.")
         return False
-    rows, missing, invalid = _read_annotation(MANUAL_1)
-    if missing or invalid:
-        print(f"{MANUAL_1.name}: {missing} tokens still have no gold_tag"
-              + (f"; invalid tags: {invalid}" if invalid else "")
-              + ".\nFill the sheet (see outputs/gpac/manual/README.md), then run: python main.py gpac-eval")
+    if primary and any(not row["gold_tag"] for row in primary):
+        print(f"Complete {MANUAL_1.name} before evaluation.")
         return False
 
-    key = lambda r: (r["sentence_id"], r["token_id"])  # noqa: E731
-    a = {key(r): r["gold_tag"].strip() for r in rows}
-    word_of = {key(r): r["word"] for r in rows}
-
-    # ---- agreement between the two independent annotations ---------------
-    agreement = ["No second annotation (`gpac_manual_annotator2.tsv`) was completed, so no agreement "
-                 "check was run."]
+    agreement = ["No paired annotations available for an agreement check."]
     n_disagree = 0
-    if MANUAL_2.exists():
-        rows2, _, invalid2 = _read_annotation(MANUAL_2)
-        # The second annotator may tag only some sentences; compare the tokens they filled.
-        b = {key(r): r["gold_tag"].strip() for r in rows2 if r.get("gold_tag", "").strip()}
-        if invalid2:
-            agreement = [f"`{MANUAL_2.name}` contains tags outside the WIC tagset ({invalid2}); "
-                         "fix them to get the agreement check."]
-        elif b:
-            from sklearn.metrics import cohen_kappa_score
-            keys = [k for k in a if k in b]
-            ya, yb = [a[k] for k in keys], [b[k] for k in keys]
-            kappa = cohen_kappa_score(ya, yb)
-            raw = float(np.mean([x == y for x, y in zip(ya, yb)]))
-            n_sent = len({k[0] for k in keys})
-            n_total = len({k[0] for k in a})
-            agreement = [f"A second annotator independently tagged {n_sent} of the {n_total} sentences "
-                         f"({len(keys)} tokens): raw agreement {pct(raw)}, Cohen's κ = {kappa:.3f}."]
+    if primary and secondary:
+        from sklearn.metrics import cohen_kappa_score
 
-            # List the disagreements with WIC's own tags for each word, to help adjudication.
+        paired = [(a, b) for a, b in zip(primary, secondary) if b["gold_tag"]]
+        if paired:
+            ya, yb = zip(*[(a["gold_tag"], b["gold_tag"]) for a, b in paired])
+            dis = [(a, b) for a, b in paired if a["gold_tag"] != b["gold_tag"]]
+            n_disagree = len(dis)
+            raw = 1 - n_disagree / len(paired)
+            kappa = (f"{cohen_kappa_score(ya, yb):.3f}" if len(set(ya) | set(yb)) > 1
+                     else "undefined (one tag)")
+            n_sent = len({a["sentence_id"] for a, _ in paired})
+            agreement = [f"Both annotators labelled {len(paired)} tokens in {n_sent} sentences. "
+                         f"Raw agreement was {pct(raw)} and Cohen's κ was {kappa}."]
             wic_tags = defaultdict(Counter)
             for words, tags in _pairs(_split("train")):
                 for w, t in zip(words, tags):
                     wic_tags[w][t] += 1
-            dis = [k for k in keys if a[k] != b[k]]
-            n_disagree = len(dis)
             write_tsv(DISAGREEMENTS, ["sentence_id", "token_id", "word", "annotator1", "annotator2",
                                       "tags_in_WIC_training"],
-                      ((k[0], k[1], word_of[k], a[k], b[k],
-                        ", ".join(f"{t} {c}" for t, c in wic_tags[word_of[k]].most_common(4)) or "not in WIC")
-                       for k in dis))
-            if not MANUAL_GOLD.exists():
-                # Agreed tags (or annotator 1 where annotator 2 left a token blank) are filled;
-                # disagreements are left blank for the group to adjudicate.
+                      ((a["sentence_id"], a["token_id"], a["word"], a["gold_tag"], b["gold_tag"],
+                        ", ".join(f"{t} {c}" for t, c in wic_tags[a["word"]].most_common(4)) or "not in WIC")
+                       for a, b in dis))
+            if adjudicated is None:
                 write_tsv(MANUAL_GOLD, ["sentence_id", "token_id", "word", "gold_tag"],
-                          ((r["sentence_id"], r["token_id"], r["word"],
-                            "" if key(r) in b and b[key(r)] != a[key(r)] else a[key(r)]) for r in rows))
-                print(f"Created {MANUAL_GOLD.name}: {n_disagree} disagreements left blank to adjudicate "
-                      f"(listed in {DISAGREEMENTS.name}).")
+                          ((*token, "" if b["gold_tag"] and a["gold_tag"] != b["gold_tag"] else a["gold_tag"])
+                           for token, a, b in zip(expected, primary, secondary)))
 
-    # ---- choose the gold standard ------------------------------------------
-    gold_rows, gold_source = rows, "annotator 1 (no adjudicated gold sheet yet)"
-    if MANUAL_GOLD.exists():
-        g_rows, g_missing, g_invalid = _read_annotation(MANUAL_GOLD)
-        if not g_missing and not g_invalid:
-            gold_rows, gold_source = g_rows, "the adjudicated gold sheet (gpac_manual_gold.tsv)"
-        else:
-            print(f"{MANUAL_GOLD.name}: {g_missing} tokens still to adjudicate"
-                  + (f", invalid tags {g_invalid}" if g_invalid else "")
-                  + f"; using annotator 1 as gold until it is complete. See {DISAGREEMENTS.name}.")
+    if adjudicated is not None:
+        missing = sum(not row["gold_tag"] for row in adjudicated)
+        if missing:
+            print(f"Complete {missing} missing tags in {MANUAL_GOLD} before scoring.")
+            return False
+        gold_rows, gold_source = adjudicated, "the adjudicated gold sheet (gpac_manual_gold.tsv)"
+    elif n_disagree:
+        print(f"Resolve {n_disagree} disagreements in {MANUAL_GOLD} before scoring. See {DISAGREEMENTS}.")
+        return False
+    else:
+        gold_rows, gold_source = primary, "annotator 1 (no unresolved disagreements)"
 
     model = _model()
     sentences = defaultdict(list)
@@ -943,17 +974,45 @@ def gpac_eval() -> bool:
     write_tsv(MANUAL_PRED, ["sentence_id", "token_id", "word", "gold", "predicted", "unknown"], out_rows)
     res = score(gold, pred, unknown, WIC_TAGS)
     save_csv(res["per_tag"], R / "task6_gpac_manual_per_tag.csv")
+    save_csv(pd.DataFrame([summary_row("GPAC manual sample", res)]), R / "task6_gpac_summary.csv")
+
+    # Gold tags corrected to WIC conventions after adjudication: score the original sheet too.
+    correction_note, res_original = [], None
+    if adjudicated is not None and GOLD_CORRECTIONS.exists() and MANUAL_GOLD_ORIGINAL.exists():
+        try:
+            original = read_annotation(MANUAL_GOLD_ORIGINAL, expected, TAG_DESCRIPTIONS)
+        except ValueError as exc:
+            raise SystemExit(f"GPAC evaluation stopped. {exc}") from exc
+        before = {(int(r["sentence_id"]), str(r["token_id"]).strip()): r["gold_tag"].strip() for r in original}
+        gold_before = [[before[(sid, str(r["token_id"]).strip())] for r in toks]
+                       for sid, toks in sentences.items()]
+        res_original = score(gold_before, pred, unknown, WIC_TAGS)
+        fixes = read_tsv(GOLD_CORRECTIONS)
+        by_rule = Counter(f["rule"].strip() for f in fixes)
+        correction_note = [
+            "### Corrections to WIC conventions", "",
+            f"After adjudication, {len(fixes)} gold tags were changed to follow WIC's own tagging, using two "
+            "rules derived from the WIC training split without looking at the model's predictions "
+            f"({', '.join(f'{k}: {v}' for k, v in sorted(by_rule.items()))}):", "",
+            "- **A, lexical:** a word seen at least 10 times in WIC training with one tag at least 80% of "
+            "the time takes that tag.",
+            "- **B, prefix:** otherwise, a verb whose prefix (such as ሲ-, እንዲ-, በሚ-, ባ-) WIC tags VP or VPC "
+            "at least 80% of the time becomes VP, or VPC when it ends in the conjunction -ና or -ም.", "",
+            "Every change is listed in `../gpac/manual/gold_corrections.tsv`; the sheet before the "
+            "corrections is kept as `gpac_manual_gold_original.tsv`. Accuracy against both is shown below.", ""]
 
     info = (C.MANUAL_DIR / "annotators.txt").read_text(encoding="utf-8") \
         if (C.MANUAL_DIR / "annotators.txt").exists() else ""
-    adjudication = ([f"{n_disagree} disagreements were listed in `outputs/gpac/manual/disagreements.tsv` "
+    adjudication = ([f"{n_disagree} disagreements were listed in `../gpac/manual/disagreements.tsv` "
                      "for adjudication against WIC's conventions."] if n_disagree else [])
 
     write_md(R / "task6_gpac_manual_eval.md", [
         "# Task 6: Evaluation on manually tagged GPAC sentences", "",
         f"{len(sentences)} sentences, {res['tokens']} tokens, tagged by hand with the WIC tagset.", "",
-        "## Annotation", "", "```", info.strip(), "```", "", *agreement, *adjudication, "",
+        "## Annotation", "", "All annotation sheets matched the sample by sentence ID, token ID and word.", "",
+        "```", info.strip(), "```", "", *agreement, *adjudication, "",
         f"**Gold standard used for the results below:** {gold_source}.", "",
+        *correction_note,
         "## Results", "",
         md_table(pd.DataFrame([
             {"measure": "accuracy", "value": res["accuracy"], "tokens": res["tokens"]},
@@ -961,11 +1020,19 @@ def gpac_eval() -> bool:
             {"measure": "accuracy (unknown words)", "value": res["unknown_accuracy"],
              "tokens": res["unknown_tokens"]},
             {"measure": "macro F1", "value": res["macro_f1"], "tokens": res["tokens"]},
-            {"measure": "weighted F1", "value": res["weighted_f1"], "tokens": res["tokens"]}])), "",
+            {"measure": "weighted F1", "value": res["weighted_f1"], "tokens": res["tokens"]},
+            *([{"measure": "accuracy, gold before WIC-convention corrections",
+                "value": res_original["accuracy"], "tokens": res_original["tokens"]},
+               {"measure": "macro F1, gold before WIC-convention corrections",
+                "value": res_original["macro_f1"], "tokens": res_original["tokens"]}]
+              if res_original else [])])), "",
         "## Per tag", "", md_table(res["per_tag"]), "",
         "### Most frequent confusions", "", md_table(res["top_confusions"])])
     print(f"GPAC manual sample (gold: {gold_source}): accuracy {pct(res['accuracy'])}, "
           f"macro F1 {res['macro_f1']:.3f}")
+    if res_original:
+        print(f"  against the gold sheet before WIC-convention corrections: accuracy "
+              f"{pct(res_original['accuracy'])}, macro F1 {res_original['macro_f1']:.3f}")
     print(agreement[0])
     return True
 
@@ -978,7 +1045,7 @@ def errors() -> None:
     _header("Task 7: error analysis")
     _setup()
     if not TEST_PREDICTIONS.exists():
-        raise SystemExit("Run python main.py evaluate first.")
+        raise SystemExit(f"Run python main.py evaluate first.")
     records = []
     current = None
     for r in read_tsv(TEST_PREDICTIONS):
@@ -1012,24 +1079,59 @@ def errors() -> None:
             tag_counts[t] += 1
 
     errs = EA.collect_errors(records, word_tags, tag_counts, C.RARE_TAG_THRESHOLD)
+    verbs = EA.verb_summary(records)
+    save_csv(verbs, R / "task7_verb_metrics.csv")
     examples = EA.pick_examples(errs, n_min=10)
     save_csv(errs, R / "task7_all_errors.csv")
     save_csv(examples, R / "task7_examples.csv")
     tuning = read_csv(R / "task2_tuning.csv") if (R / "task2_tuning.csv").exists() else None
     chosen = json.loads(CHOSEN.read_text(encoding="utf-8")) if CHOSEN.exists() else None
-    write_md(R / "task7_error_analysis.md", EA.markdown_report(errs, examples, tuning, chosen, md_table))
+    write_md(R / "task7_error_analysis.md",
+             EA.markdown_report(errs, examples, tuning, chosen, md_table, verbs))
     print(f"{len(errs):,} errors analysed; {len(examples)} examples in {R / 'task7_error_analysis.md'}")
 
 
 # ---------------------------------------------------------------------------
+def _technical_report() -> None:
+    """Assemble the six chapters from this run, keeping figure paths relative to results/."""
+    template = C.ROOT / "pipeline" / "report_template.md"
+    report = template.read_text(encoding="utf-8")
+    for part in ("task1_preprocessing", "task2_tuning", "task2_parameters",
+                 "task3_worked_example", "task3_underflow", "task3_tagged_examples",
+                 "task4_demo", "task5_evaluation", "task6_gpac_application",
+                 "task6_gpac_manual_eval", "task7_error_analysis"):
+        section = (R / f"{part}.md").read_text(encoding="utf-8")
+        nested = "\n".join("##" + line if line.startswith("#") else line
+                           for line in section.splitlines())
+        report = report.replace("{{" + part + "}}", nested)
 
-def run_all() -> None:
+    wic, baseline = read_csv(R / "task5_summary.csv").to_dict("records")
+    gpac_result = read_csv(R / "task6_gpac_summary.csv").iloc[0]
+    findings = (
+        f"WIC token accuracy was **{pct(wic['accuracy'])}** for the HMM and "
+        f"**{pct(baseline['accuracy'])}** for the most-frequent-tag baseline "
+        f"({100 * (wic['accuracy'] - baseline['accuracy']):+.2f} percentage points). "
+        f"Accuracy on known forms was {pct(wic['known_accuracy'])} and accuracy on unknown "
+        f"forms was {pct(wic['unknown_accuracy'])}. On the {C.GPAC_MANUAL_N} manually tagged "
+        f"GPAC sentences, accuracy was **{pct(gpac_result['accuracy'])}** "
+        f"and macro F1 was {gpac_result['macro_f1']:.4f}."
+    )
+    write_md(R / "report.md", report.replace("{{findings}}", findings))
+
+
+def run_all() -> bool:
     preprocess()
     tune()
     train()
-    evaluate()
-    viterbi_demo()
-    demo()
-    gpac()
-    gpac_eval()
+    # Freeze settings before opening the held-out split. Only evaluation uses its gold tags.
+    test = _split("test")
+    texts = _test_texts(test)
+    viterbi_demo(test_texts=texts)
+    demo(test_texts=texts)
+    evaluate(test)
+    gpac(test_texts=texts)
+    if not gpac_eval():
+        return False
     errors()
+    _technical_report()
+    return True

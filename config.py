@@ -39,10 +39,14 @@ SPLIT_SHARES = {"train": 0.8, "val": 0.1, "test": 0.1}
 # ---------------------------------------------------------------------------
 # Task 2: hyperparameters chosen on the validation set only
 # ---------------------------------------------------------------------------
-ALPHAS = [1.0, 0.1, 0.01, 0.001]   # add-alpha smoothing constants to try
-UNK_THRESHOLDS = [1, 2]            # k: training words with frequency <= k become <UNK>
-UNK_MODES = ["single", "classes"]  # one <UNK>, or the optional surface-feature <UNK-...> classes
+ALPHAS = [1.0, 0.1, 0.01, 0.003, 0.001]
+UNK_THRESHOLDS = [1, 2]
+UNK_MODES = ["single", "affixes", "verb_affixes"]
 UNK = "<UNK>"
+
+# The short example is also used by the live Viterbi walkthrough.
+TRACE_SENTENCE = "እና ሽብር ነዝተዋል !"
+TRACE_TAGS = ["CONJ", "N", "NP", "V", "VP", "PUNC"]
 
 # ---------------------------------------------------------------------------
 # Task 6: GPAC

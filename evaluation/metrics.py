@@ -51,7 +51,9 @@ def evaluate(gold: List[List[str]], pred: List[List[str]], unknown: List[List[bo
     }
 
     gold_labels = _ordered(set(g), tag_order)
-    all_labels = _ordered(set(g) | set(p), tag_order)
+    # Preserve the complete inventory, including tags with no support in this split.
+    inventory = set(tag_order) if tag_order is not None else set()
+    all_labels = _ordered(inventory | set(g) | set(p), tag_order)
 
     prec, rec, f1, support = precision_recall_fscore_support(
         g, p, labels=all_labels, zero_division=0)
