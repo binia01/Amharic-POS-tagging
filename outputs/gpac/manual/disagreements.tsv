@@ -1,0 +1,102 @@
+sentence_id	token_id	word	annotator1	annotator2	tags_in_WIC_training
+11	8	የብሔርን	N	NP	not in WIC
+11	10	የክልልን	N	NP	not in WIC
+52	4	ያለ	N	VREL	PREP 6, VREL 5, VP 3, ADJ 3
+52	11	ነው	V	AUX	AUX 493, V 50, PREP 1, N 1
+60	7	ትንግርተኛውን	N	ADJ	not in WIC
+71	1	በተቃራኒ	NP	ADJP	not in WIC
+95	1	የዱር	N	NP	NP 32, ADJ 8
+95	7	ቢኖርም	V	VC	VP 1, VC 1, VPC 1
+95	12	በመሆን	V	VN	NP 18, VP 9, VN 1
+97	1	ዶ/ር	UNC	N	ADJ 7
+97	3	አገኘሁ	V	N	N 1
+97	4	በሚሉት	NP	VREL	VP 1
+97	5	የስኳር	N	NP	NP 4
+97	11	የሕክምና	N	NP	not in WIC
+97	16	ለመባል	V	VN	not in WIC
+97	19	እንደሌሉት	N	VREL	not in WIC
+97	25	ማለፍ	V	VN	not in WIC
+97	28	ሳይሆን	V	VC	VP 28, AUX 3, CONJ 1
+97	31	ነው	V	AUX	AUX 493, V 50, PREP 1, N 1
+97	32	ማለት	V	VN	VN 5, V 1
+97	33	እንደማይቻል	N	VREL	VP 6
+200	1	ቀጥሎ	ADV	V	ADJ 2, ADV 2, V 1
+200	2	የአዲስ	N	NP	NP 46, N 1, VP 1
+200	4	ከተማ	NP	N	N 219, NP 1
+224	3	የስም	VREL	NP	NP 1
+224	8	እንኳን	N	ADV	UNC 2, N 1
+224	9	በሙሉ	NP	ADJP	ADJP 27, PRONP 17, ADV 12, ADJ 10
+236	2	ቢዳከምም	V	VC	VP 1
+236	5	የበላይነቱ	VREL	NP	not in WIC
+236	6	እንዳለ	V	VREL	VP 29, CONJ 2, AUX 2, N 1
+236	7	ነው	V	AUX	AUX 493, V 50, PREP 1, N 1
+241	2	አንዱ	PRON	NUMCR	NUMCR 18, PRON 6, NUMP 1
+241	6	ነው	V	AUX	AUX 493, V 50, PREP 1, N 1
+247	11	አለመቅረባቸውን	N	VN	not in WIC
+264	2	ቀንም	N	NC	not in WIC
+264	8	በኩል	NP	N	PREP 77, N 25, ADV 8, NP 6
+313	2	የባንክ	N	NP	NP 19, ADJ 3
+313	7	በ1963	NP	NUMP	not in WIC
+313	10	የኢትዮጵያ	N	NP	NP 347, N 8, NC 1, VP 1
+313	13	መቋቋም	V	VN	VN 20
+367	1	የአምላካችን	N	NP	not in WIC
+367	2	የያህዌ	N	NP	not in WIC
+367	4	በእኛ	NP	PRONP	PRONP 1
+367	8	የሐዋርያት	N	NP	not in WIC
+367	23	ካበረታታቸውና	V	VREL	not in WIC
+367	24	ከተሰናበታቸው	V	VREL	not in WIC
+385	3	ተራና	N	NC	not in WIC
+385	7	አንዳንዶቹ	N	PRON	PRON 7, ADJP 1
+387	1	ይልቁንስ	ADV	CONJ	not in WIC
+387	3	በእርስ	NP	PRONP	not in WIC
+387	6	ለመገላገል	V	VN	not in WIC
+387	10	አሮጊት	ADJ	N	not in WIC
+402	9	በአሁኑ	NP	ADJP	NP 88, ADV 26, PRONP 4, ADJ 3
+402	11	የልማትና	N	NC	NPC 19, VPC 1, NC 1
+402	12	የመልካም	N	NP	ADJP 3, ADJ 2, NP 1
+402	16	የመንግስት	N	NP	NP 105, N 7
+402	18	የማጥራት	V	VN	NP 3
+402	20	በስፋት	ADV	NP	NP 27, ADV 8, ADJP 4, N 3
+402	22	ነው	V	AUX	AUX 493, V 50, PREP 1, N 1
+436	6	ሳይሆን	V	VC	VP 28, AUX 3, CONJ 1
+436	10	ላለው	V	VREL	VP 10, VREL 1
+436	11	የነዋሪዎች	N	NP	not in WIC
+436	15	መስጠት	V	VN	VN 80, N 4, V 1
+436	17	አይደለም	V	AUX	V 7, AUX 6
+436	19	በማለት	V	VN	NP 9, VP 4, VN 2
+436	20	ከንቲባ	NP	N	N 1
+474	6	የስራ	N	NP	NP 192, N 4
+474	9	የተሟላ	ADJ	VREL	VREL 3, ADJP 1
+474	12	እንኳ	N	ADV	CONJ 4, ADV 1
+504	1	የምሩቃን	N	NP	not in WIC
+504	4	ከጀመረበት	V	VREL	VP 2
+504	6	አንሥቶ	V	PREP	not in WIC
+504	10	ባከናወነው	V	VREL	not in WIC
+504	16	በላይ	NP	PREP	PREP 218, NP 73, N 17, ADJ 13
+504	18	በኦርቶዶክሳዊ	NP	ADJP	not in WIC
+504	20	መጠመቃቸው	N	VN	not in WIC
+566	5	የመጠበቅ	V	VN	VP 1
+566	7	ያለበት	V	VREL	VREL 12, VP 5
+566	8	በመሆኑ	V	VN	NP 119, VP 34, AUX 7, CONJ 3
+566	10	ሰላማዊና	NC	ADJC	not in WIC
+566	11	ያለምንም	N	PREP	PRONP 5, PRON 2
+566	16	በተገቢው	ADJ	ADJP	ADJP 5, NP 2, ADJ 1, VP 1
+566	18	ማድረግ	V	VN	VN 55, N 1, VP 1
+571	1	የንግድና	N	NP	NPC 25, NP 3
+571	4	ለሁለት	NP	NUMP	NUMP 22, ADJP 3, NUMCR 1
+571	6	ቢቋቋምም	V	VC	VPC 1
+571	7	አሁንም	N	ADV	ADV 11, NC 5, N 2, NP 1
+571	9	በነፃ	NP	ADJP	not in WIC
+571	13	ነው	V	AUX	AUX 493, V 50, PREP 1, N 1
+583	1	የመንገዱ	N	NP	NP 2
+583	3	ብዙ	ADV	ADJ	ADJ 28, N 3, PRON 1
+583	4	ቢሆንም	V	VC	VP 27, VPC 11, PRON 1, V 1
+583	7	ከተማ	NP	N	N 219, NP 1
+583	9	በታችኛው	ADJ	ADJP	not in WIC
+583	12	የንግድ	N	NP	NP 87, N 2, ADJP 1
+583	14	የመኖሪያ	N	NP	NP 11
+583	17	ያስቸገራቸው	V	VREL	not in WIC
+583	18	መሆኑን	V	VN	VN 488, VP 25, AUX 11, N 5
+583	19	የእሳቸውም	N	PRONPC	not in WIC
+583	22	በዘነበበት	V	VREL	not in WIC
+583	25	መጥለቅለቁን	V	VN	not in WIC
