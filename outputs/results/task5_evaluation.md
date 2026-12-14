@@ -79,7 +79,7 @@ Row-normalised (each row sums to 1): `task5_confusion_normalised.csv`; raw count
 | NP | VP | 134 | 0.0366 |
 | N | ADJ | 133 | 0.0171 |
 
-## Interpretation (draft, edit before submitting)
+## Interpretation
 
 Best tags (at least 20 test tokens):
 
