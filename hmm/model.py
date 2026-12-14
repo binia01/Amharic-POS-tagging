@@ -19,12 +19,13 @@ from typing import List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from hmm.estimation import UNK, HMMCounts, TaggedSentence, build_vocabulary, count, smooth, unk_tokens_for
+from hmm.estimation import (UNK, HMMCounts, TaggedSentence, build_vocabulary, count,
+                            learn_verb_classes, smooth, unk_tokens_for)
 from hmm.viterbi import ViterbiTrace, viterbi
 
 
 class HMMTagger:
-    def __init__(self, tags: Sequence[str], alpha: float = 0.1, unk_threshold: int = 1,
+    def __init__(self, tags: Sequence[str], alpha: float = 0.01, unk_threshold: int = 1,
                  unk_mode: str = "single") -> None:
         if alpha < 0:
             raise ValueError("alpha must be >= 0")
@@ -40,7 +41,11 @@ class HMMTagger:
 
     # ------------------------------------------------------------------ fit
     def fit(self, train: List[TaggedSentence]) -> "HMMTagger":
-        self.vocab, _ = build_vocabulary(train, self.unk_threshold)
+        self.vocab, freq = build_vocabulary(train, self.unk_threshold)
+        if self.unk_mode == "verb_affixes":
+            refinements = learn_verb_classes(train, freq, self.unk_threshold)
+            self.unk_tokens, self.unk_of = unk_tokens_for(self.unk_mode, refinements)
+            self.meta["verb_classes"] = refinements
         self.counts = count(train, self.tags, self.vocab, self.unk_tokens, self.unk_of)
         self.pi, self.A, self.B = smooth(self.counts, self.alpha)
         self._prepare()
@@ -49,8 +54,9 @@ class HMMTagger:
             "n_tags": len(self.tags), "vocab_size": len(self.vocab),
             "unknown_word_columns": len(self.unk_tokens),
             "train_sentences": int(self.counts.n_sentences),
-            "train_tokens": int(self.counts.emissions.sum()),
+            "train_tokens": sum(freq.values()),
             "train_tokens_mapped_to_unk": int(self.counts.emissions[:, len(self.vocab):].sum()),
+            "estimation": "add_alpha",
         })
         return self
 
@@ -115,11 +121,18 @@ class HMMTagger:
         params = directory / "hmm_params.npz"
         if not params.exists():
             raise FileNotFoundError(
-                f"{params} not found. Train the model first: python main.py train")
-        data = np.load(params, allow_pickle=False)
+                f"{params} not found. Run python main.py train first.")
         meta = json.loads((directory / "model_meta.json").read_text(encoding="utf-8"))
+        if meta.get("rare_retention", 0) or meta.get("unigram_weight", 0):
+            raise ValueError("The saved model uses the previous estimation method. "
+                             "Run python main.py train to refresh it.")
+        data = np.load(params, allow_pickle=False)
         model = cls(data["tags"].tolist(), meta["alpha"], meta["unk_threshold"],
                     meta.get("unk_mode", "single"))
+        if model.unk_mode == "verb_affixes":
+            model.unk_tokens, model.unk_of = unk_tokens_for(model.unk_mode, meta["verb_classes"])
+        if data["unk_tokens"].tolist() != model.unk_tokens:
+            raise ValueError("Saved unknown-word columns do not match this model's class definitions.")
         model.vocab = data["vocab"].tolist()
         model.pi, model.A, model.B = data["pi"], data["A"], data["B"]
         model.counts = HMMCounts(model.tags, model.vocab, model.unk_tokens, data["initial_counts"],

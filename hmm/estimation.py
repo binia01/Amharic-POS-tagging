@@ -11,19 +11,23 @@ Transition   A(t' -> t)   = (C(t', t)  + a) / (C(t', .)   + a|T|)
 Emission     B(t, w)      = (C(t, w)   + a) / (C(t)       + a(|V| + U))
              over the vocabulary V plus U unknown-word columns
 
-Unknown words: training words seen <= k times are replaced by an unknown-word
-token before counting, so those tokens get real counts from rare words. At
-tagging time every word outside V is replaced the same way.
+Only words occurring more than k times receive lexical columns. Replace every
+other training occurrence with its unknown class before counting. Use the same
+mapping at decoding time.
 
-Two unknown-word modes (chosen on the validation set):
+Unknown-word modes:
   single   one <UNK> token, U = 1: exactly the |V| + 1 formula of the spec.
   classes  the optional extension of the spec: several <UNK-...> tokens chosen
            by the word's surface form (digits, punctuation, Latin letters, and
            common Amharic prefixes and suffixes), so that, e.g., an unseen
            word starting with the preposition በ- can get a different emission
            profile from one ending in the conjunction -ና.
+  affixes   individual prefixes crossed with suffix groups.
+  verb_affixes  refine those groups where training words show a distinct
+                distribution of V, VP and VREL for a prefix or ending.
 
-With a = 0 these are the plain relative-frequency (MLE) estimates.
+All observed counts are integers. Setting alpha to zero gives the unsmoothed
+relative frequencies for rows with observations.
 """
 
 from __future__ import annotations
@@ -40,7 +44,7 @@ from data.tokenizer import is_punct
 TaggedSentence = Tuple[Sequence[str], Sequence[str]]     # (words, tags)
 
 UNK = "<UNK>"
-UNK_MODES = ("single", "classes")
+UNK_MODES = ("single", "classes", "affixes", "verb_affixes")
 
 # ---------------------------------------------------------------------------
 # Unknown-word classes (optional extension)
@@ -67,6 +71,17 @@ AFFIX_CLASSES = [f"<UNK-{p}-{s}>" for p in [g for g, _ in PREFIX_GROUPS] + ["non
                  for s in [g for g, _ in SUFFIX_GROUPS] + ["none"]]
 UNK_CLASSES = SPECIAL_CLASSES + AFFIX_CLASSES
 
+# Check compound prefixes before their one-character alternatives.
+AFFIX_PREFIXES = (
+    "የሚ", "የማ", "የተ", "በሚ", "በተ", "በመ", "እንደ", "እንዲ", "ስለ", "ለመ", "ወደ",
+    "የ", "በ", "ከ", "ለ", "መ", "ማ", "ሲ", "ቢ", "ይ", "ት", "እ", "ን", "ተ", "አ", "ያ",
+)
+PREFIX_SUFFIX_CLASSES = SPECIAL_CLASSES + [
+    f"<UNK-{prefix}-{suffix}>"
+    for prefix in (*AFFIX_PREFIXES, "none")
+    for suffix in [name for name, _ in SUFFIX_GROUPS] + ["none"]
+]
+
 
 def _affix(word: str, groups, at_start: bool) -> str:
     for name, affixes in groups:
@@ -76,7 +91,7 @@ def _affix(word: str, groups, at_start: bool) -> str:
     return "none"
 
 
-def unk_class(word: str) -> str:
+def unk_class(word: str, individual: bool = False) -> str:
     """The unknown-word class of a word, from its surface form only."""
     if is_punct(word):
         return "<UNK-PUNC>"
@@ -84,15 +99,86 @@ def unk_class(word: str) -> str:
         return "<UNK-NUM-PREFIXED>" if "ሀ" <= word[0] <= "ፚ" else "<UNK-NUM>"
     if _LATIN.search(word):
         return "<UNK-LATIN>"
-    return f"<UNK-{_affix(word, PREFIX_GROUPS, True)}-{_affix(word, SUFFIX_GROUPS, False)}>"
+    if individual:
+        prefix = next((p for p in AFFIX_PREFIXES if len(word) > len(p) and word.startswith(p)), "none")
+    else:
+        prefix = _affix(word, PREFIX_GROUPS, True)
+    return f"<UNK-{prefix}-{_affix(word, SUFFIX_GROUPS, False)}>"
 
 
-def unk_tokens_for(mode: str) -> Tuple[List[str], Callable[[str], str]]:
+def _verb_cues(word: str, parent: str):
+    """Overlapping cues in priority order. None of these forces a tag."""
+    if parent in SPECIAL_CLASSES or len(word) < 3:
+        return
+    for prefix in ("የማይ", "የመ", "እያ", "እየ", "አል", "አይ", "ሳይ", "ሊ"):
+        if word.startswith(prefix) and len(word) > len(prefix):
+            yield f"{parent[:-1]}:prefix={prefix}>"
+            break
+    if len(word) >= 4:
+        yield f"{parent[:-1]}:end2={word[-2:]}>"
+    yield f"{parent[:-1]}:end1={word[-1]}>"
+    # Pool the same vowel across different final consonants in the regular
+    # Ethiopic syllable series. This also covers endings such as -u and -o.
+    if "ሀ" <= word[-1] <= "ፗ":
+        yield f"{parent[:-1]}:order={ord(word[-1]) % 8}>"
+
+
+def learn_verb_classes(train, freq, k, min_count=8):
+    """Split rare-word classes only on supported differences in WIC training tags.
+
+    Apply each cue to the remaining words in its parent class. Keeping at least
+    min_count examples on both sides preserves a fallback for unseen endings.
+    """
+    groups = {}
+    for words, tags in train:
+        for w, t in zip(words, tags):
+            if freq[w] <= k:
+                parent = unk_class(w, individual=True)
+                label = t if t in ("V", "VP", "VREL") else "other"
+                groups.setdefault(parent, []).append((tuple(_verb_cues(w, parent)), label))
+    selected = []
+    for parent in sorted(groups):
+        remaining = groups[parent]
+        if len(remaining) < 2 * min_count:
+            continue
+        for feature in ("prefix", "end2", "end1", "order"):
+            buckets = {}
+            for cues, tag in remaining:
+                for cue in cues:
+                    if cue.startswith(f"{parent[:-1]}:{feature}="):
+                        buckets.setdefault(cue, Counter())[tag] += 1
+            total = Counter(t for _, t in remaining)
+            for cue, counts in sorted(buckets.items()):
+                n = sum(counts.values())
+                rest = len(remaining) - n
+                if min(n, rest) < min_count:
+                    continue
+                # Total variation distance between the two tag distributions.
+                distance = sum(abs(counts[t] / n - (total[t] - counts[t]) / rest)
+                               for t in total) / 2
+                if distance >= 0.2:
+                    selected.append(cue)
+                    remaining = [(c, t) for c, t in remaining if cue not in c]
+                    total.subtract(counts)
+    return selected
+
+
+def unk_tokens_for(mode: str, refinements=()) -> Tuple[List[str], Callable[[str], str]]:
     """The unknown-word columns and the word -> column-token function for a mode."""
     if mode == "single":
         return [UNK], lambda w: UNK
     if mode == "classes":
         return list(UNK_CLASSES), unk_class
+    if mode == "affixes":
+        return list(PREFIX_SUFFIX_CLASSES), lambda w: unk_class(w, individual=True)
+    if mode == "verb_affixes":
+        selected = set(refinements)
+
+        def classify(word):
+            parent = unk_class(word, individual=True)
+            return next((cue for cue in _verb_cues(word, parent) if cue in selected), parent)
+
+        return PREFIX_SUFFIX_CLASSES + list(refinements), classify
     raise ValueError(f"unknown unk_mode {mode!r}; use one of {UNK_MODES}")
 
 
