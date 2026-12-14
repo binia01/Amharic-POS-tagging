@@ -1,0 +1,7 @@
+{
+  "alpha": 0.01,
+  "unk_threshold": 1,
+  "unk_mode": "classes",
+  "val_accuracy": 0.8535353535353535,
+  "chosen_by": "highest validation accuracy (ties broken by macro F1); test set not used"
+}

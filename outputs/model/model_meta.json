@@ -1,0 +1,15 @@
+{
+  "alpha": 0.01,
+  "unk_threshold": 1,
+  "unk_mode": "classes",
+  "n_tags": 31,
+  "vocab_size": 12234,
+  "unknown_word_columns": 40,
+  "train_sentences": 6433,
+  "train_tokens": 164410,
+  "train_tokens_mapped_to_unk": 15938,
+  "unk_token": "<UNK>",
+  "seed": 42,
+  "trained_on": "train split (80% of articles)",
+  "chosen_by": "highest validation accuracy (ties broken by macro F1); test set not used"
+}
