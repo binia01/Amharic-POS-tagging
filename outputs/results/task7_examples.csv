@@ -1,0 +1,15 @@
+﻿source,sentence_id,position,word,gold,predicted,previous_gold,previous_predicted,unknown,training_tags,causes,sentence
+WIC test,10,2,ኒውዮርክና,NP,NC,NP,NP,True,NC 1,unknown word,በአሜሪካ [[ኒውዮርክና]] ዋሽንግተን ትናንት የደረሱትን አራት የአጥፍቶ መጥፋት የአውሮፕላን አደጋዎች የኢትዮጵያ ህዝብ ያዳመጠው እጅግ በበረታ ሀዘን መሆኑን ፕሬዚዳንት ነጋሶ ጊዳዳ ፣ ተቅላይ ሚኒስትር መለስ ዜናዊና የውጪ ጉዳይ ሚኒስትር ስዩም መስፍን ገለጹ ።
+WIC test,10,18,ፕሬዚዳንት,ADJ,N,VN,VN,False,"N 72, ADJ 12",ambiguous word; first-order context,በአሜሪካ ኒውዮርክና ዋሽንግተን ትናንት የደረሱትን አራት የአጥፍቶ መጥፋት የአውሮፕላን አደጋዎች የኢትዮጵያ ህዝብ ያዳመጠው እጅግ በበረታ ሀዘን መሆኑን [[ፕሬዚዳንት]] ነጋሶ ጊዳዳ ፣ ተቅላይ ሚኒስትር መለስ ዜናዊና የውጪ ጉዳይ ሚኒስትር ስዩም መስፍን ገለጹ ።
+WIC test,10,24,መለስ,NC,N,ADJ,N,False,"N 35, ADJ 1",ambiguous word; unseen word-tag pair; error propagation,በአሜሪካ ኒውዮርክና ዋሽንግተን ትናንት የደረሱትን አራት የአጥፍቶ መጥፋት የአውሮፕላን አደጋዎች የኢትዮጵያ ህዝብ ያዳመጠው እጅግ በበረታ ሀዘን መሆኑን ፕሬዚዳንት ነጋሶ ጊዳዳ ፣ ተቅላይ ሚኒስትር [[መለስ]] ዜናዊና የውጪ ጉዳይ ሚኒስትር ስዩም መስፍን ገለጹ ።
+WIC test,12,9,በራሳቸውና,PRONPC,NPC,N,N,True,NPC 1,unknown word; rare tag,በመሆኑም በአደጋው ህይወታቸውን ላጡ አሜሪካውያንና ለወደመው ንብረት ሀዘናቸውን [[በራሳቸውና]] በኢትጵያ ህዝብ ስም የገለጹት ፕሬዚዳንቱና ተቅላይሚኒስትሩ አሸባሪዎችን በመዋጋት በኩል መንግስት ከአሜሪካ ጎን እንደሚቆም አረጋግጠዋል ።
+WIC test,10,23,ሚኒስትር,ADJ,N,ADJ,ADJ,False,"N 155, ADJ 6, NP 1",ambiguous word; first-order context,በአሜሪካ ኒውዮርክና ዋሽንግተን ትናንት የደረሱትን አራት የአጥፍቶ መጥፋት የአውሮፕላን አደጋዎች የኢትዮጵያ ህዝብ ያዳመጠው እጅግ በበረታ ሀዘን መሆኑን ፕሬዚዳንት ነጋሶ ጊዳዳ ፣ ተቅላይ [[ሚኒስትር]] መለስ ዜናዊና የውጪ ጉዳይ ሚኒስትር ስዩም መስፍን ገለጹ ።
+WIC test,12,15,ተቅላይሚኒስትሩ,ADJ,N,ADJC,NC,True,never seen,unknown word; error propagation,በመሆኑም በአደጋው ህይወታቸውን ላጡ አሜሪካውያንና ለወደመው ንብረት ሀዘናቸውን በራሳቸውና በኢትጵያ ህዝብ ስም የገለጹት ፕሬዚዳንቱና [[ተቅላይሚኒስትሩ]] አሸባሪዎችን በመዋጋት በኩል መንግስት ከአሜሪካ ጎን እንደሚቆም አረጋግጠዋል ።
+WIC test,446,7,10,NUMC,NUMCR,N,N,False,"NUMCR 93, NUMP 3, NUMPC 1, PREP 1",ambiguous word; unseen word-tag pair; rare tag; tokenisation/preprocessing,እንደ ቢሮ ሃላፊው ማብራሪያ እስካሁንም ቢሮው [[10]] ያህል ቅርሶች አሻራቸውን ሳይለቁ ጠግኗል ።
+GPAC,11,5,ማዕከል,N,VN,N,N,True,never seen,domain shift; unknown word,ባንኮቻችንን ተመልከቱ ፤ ብሔርን [[ማዕከል]] አድርገው ፤ የብሔርን ወይም የክልልን መጠሪያ ስማቸው ያደረጉ በሀገሪቱ ውስጥ እንደ አሜባ ተራብተዋል ።
+GPAC,95,7,ቢኖርም,VPC,VP,N,N,False,"VP 1, VC 1, VPC 1",domain shift; ambiguous word; first-order context,የዱር እንስሳት ሊመጡ ይችላሉ የሚለው ፍርሃት [[ቢኖርም]] ፣ ከሌሎች እረኞች ጋር በመሆን ሲዘፍኑ ያድራሉ ።
+GPAC,97,1,ዶ/ር,N,ADJ,<s>,<s>,False,ADJ 7,domain shift; unseen word-tag pair; tokenisation/preprocessing,[[ዶ/ር]] ፋንታሁን አገኘሁ በሚሉት የስኳር መድ ኒት ላይ አስተያየት የሰጡ የሕክምና ባለሙያዎች ግኝቱ መድ ኒት ለመባል ሳይንሳዊ ማስረጃዎች እንደሌሉት ፣ እንዲሁም በተለያዩ ሳይንሳዊ ሙከራዎች ማለፍ ሲኖርበት ይህ ሳይሆን መድ ኒት ነው ማለት እንደማይቻል ይከራከራሉ ።
+GPAC,236,2,ቢዳከምም,VC,NC,N,N,True,VP 1,domain shift; unknown word; rare tag,ህውሀት [[ቢዳከምም]] መከላከያው ውስጥ የበላይነቱ እንዳለ ነው ።
+GPAC,95,12,በመሆን,VN,NP,PREP,PREP,False,"NP 18, VP 9, VN 1",domain shift; ambiguous word; first-order context,የዱር እንስሳት ሊመጡ ይችላሉ የሚለው ፍርሃት ቢኖርም ፣ ከሌሎች እረኞች ጋር [[በመሆን]] ሲዘፍኑ ያድራሉ ።
+GPAC,60,7,ትንግርተኛውን,ADJ,N,V,VP,True,never seen,domain shift; unknown word; error propagation,በስም የሚታወቁ ሰዎችን እንደ ተዋናዮች እያነሳ [[ትንግርተኛውን]] ታሪክ ዘርግፎ ይተርካል እንደ ድራማ ።
+GPAC,60,1,በስም,NP,NPC,<s>,<s>,True,NP 1,domain shift; unknown word,[[በስም]] የሚታወቁ ሰዎችን እንደ ተዋናዮች እያነሳ ትንግርተኛውን ታሪክ ዘርግፎ ይተርካል እንደ ድራማ ።
