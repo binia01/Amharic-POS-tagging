@@ -33,6 +33,46 @@ from typing import List, Tuple
 import numpy as np
 
 from data.tokenizer import SENTENCE_END, ethiopic_share, tokenize_sentences
+from data.tsv import read_tsv
+
+
+def read_sample(path: Path, expected_size: int) -> List[List[str]]:
+    """Read the shared tokenised sample without re-tokenising or renumbering it."""
+    rows = read_tsv(path, expected_header=("sentence_id", "text"))
+    if not rows or len(rows) != expected_size:
+        raise ValueError(f"{path}: expected {expected_size} sentences, found {len(rows)}")
+    sentences = []
+    for sid, row in enumerate(rows, 1):
+        words = row["text"].split(" ")
+        if row["sentence_id"] != str(sid) or not all(words):
+            raise ValueError(f"{path}: expected sentence {sid} with space-separated tokens on row {sid + 1}")
+        sentences.append(words)
+    return sentences
+
+
+def manual_tokens(sentences, size, seed):
+    """Use one deterministic draw for both sheet creation and evaluation."""
+    rng = np.random.default_rng(seed + 2)
+    ids = sorted(int(x) + 1 for x in rng.choice(len(sentences), size=min(size, len(sentences)), replace=False))
+    return [(str(sid), str(i), word) for sid in ids
+            for i, word in enumerate(sentences[sid - 1], 1)]
+
+
+def read_annotation(path, expected, tagset):
+    """Require complete aligned rows, even for an annotator who labels only a subset."""
+    rows = read_tsv(path, expected_header=("sentence_id", "token_id", "word", "gold_tag"))
+    if len(rows) != len(expected):
+        raise ValueError(f"{path}: expected {len(expected)} tokens, found {len(rows)}. "
+                         "Keep every row, including tokens with blank labels.")
+    for line, (row, target) in enumerate(zip(rows, expected), 2):
+        actual = (row["sentence_id"], row["token_id"], row["word"])
+        if actual != target:
+            raise ValueError(f"{path}, row {line}: expected (sentence, token, word) {target!r}, "
+                             f"found {actual!r}. Restore the original token and row order.")
+        tag = row["gold_tag"]
+        if tag and tag not in tagset:
+            raise ValueError(f"{path}, row {line}: invalid WIC tag {tag!r}")
+    return rows
 
 
 def extract_sentences(path: Path, n_sentences: int, n_windows: int, window_bytes: int,

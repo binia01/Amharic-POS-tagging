@@ -36,15 +36,21 @@ def _unquote(field: str) -> str:
     return field
 
 
-def read_tsv(path: Path) -> List[Dict[str, str]]:
+def read_tsv(path: Path, *, expected_header: Sequence[str] = ()) -> List[Dict[str, str]]:
     lines = [ln for ln in _read_text(path).splitlines() if ln.strip()]
     if not lines:
+        if expected_header:
+            raise ValueError(f"{path}: empty file")
         return []
     header = [h.strip() for h in lines[0].split("\t")]
+    if expected_header and header != list(expected_header):
+        raise ValueError(f"{path}: expected columns {', '.join(expected_header)}")
     rows = []
-    for ln in lines[1:]:
+    for line_number, ln in enumerate(lines[1:], 2):
         # Strip padding that editors add to line up columns; tokens never contain spaces.
         cells = [_unquote(c.strip()) for c in ln.split("\t")]
+        if expected_header and len(cells) > len(header):
+            raise ValueError(f"{path}: extra columns on row {line_number}")
         cells += [""] * (len(header) - len(cells))
         rows.append(dict(zip(header, cells)))
     return rows
