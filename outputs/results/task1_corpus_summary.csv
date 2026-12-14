@@ -1,0 +1,5 @@
+﻿subset,articles,sentences,tokens,word_types,tags
+train,852,6433,164410,28172,31
+val,106,806,20592,7104,29
+test,107,846,21995,7582,29
+overall,1065,8085,206997,32432,31

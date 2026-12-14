@@ -1,0 +1,13 @@
+﻿decision,count,examples
+multi-word WIC tokens split at spaces (pieces keep the tag),5439,ስህፈት ቤት N | ኪሎ ሜትር N | ኪሎ ሜትር N | ኪሎ ሜትር N | ሶስት አራተኛ NUMOR
+tokens added by splitting,6598,
+WIC tokens with attached punctuation split,182,"ወሎ፣ N | ደቡብ፣ N | ሚና"" N | ስጥ- V | በኢትዮጵያ"" NP"
+punctuation tokens with a non-PUNC tag relabelled PUNC,18,። V | ፣ N | ። V | - NP | ፣ N
+word tokens wrongly tagged PUNC dropped,18,ትግራይ | ላይ | ውስጥ | እስከ | እንዴ
+word pieces inside PUNC-tagged tokens dropped,103,ቦዲጋርድና | 3 | ሶዳኖ | ሲአን | ተዋቀረ
+"lines missing the POS tag: punctuation, tagged PUNC",1,line 10941: '።\t::'
+lines with invalid UTF-8 bytes (transliteration column only; not used),8,line 16730 | line 16744 | line 29650 | line 30565 | line 58737
+tokens changed by character normalisation,8,"line 16730: '\x93' -> '""' | line 16744: '\x93' -> '""' | line 29650: 'ከጎበ\x97ቸው' -> 'ከጎበቸው' | line 30565: 'ይጎበ\x97ቸዋል' -> 'ይጎበቸዋል' | line 58737: 'የማያገ\x97ቸውን' -> 'የማያገቸውን'"
+empty tokens dropped,31,line 20093: '\tV\t' | line 23201: '\tPUNC\t' | line 28925: '\tPUNC\t' | line 47016: '\tPUNC\t' | line 52799: '\tPUNC\t'
+"lines missing the POS tag: numeral, tagged NUMCR",15,line 34243: '1 298\t1 298' | line 42943: '1\t1' | line 47993: '1\t1' | line 58318: '1\t1' | line 74923: '1\t1'
+punctuation-only sentences dropped,8,። | ። | ። | ። | ።
