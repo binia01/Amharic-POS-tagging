@@ -26,6 +26,16 @@ def render(_model=None) -> None:
                  .sort_values("count", ascending=False).head(12))
         st.dataframe(pairs, hide_index=True)
 
+    verbs = ui.load_csv("task7_verb_metrics.csv")
+    if verbs is not None:
+        st.subheader("Verb classification")
+        st.dataframe(verbs, hide_index=True)
+        vp = errs[(errs["source"] == "GPAC") & (errs["predicted"] == "VP")]
+        if not vp.empty:
+            with st.expander("GPAC false positives for VP"):
+                st.dataframe(vp[["sentence_id", "position", "word", "gold", "training_tags", "sentence"]],
+                             hide_index=True)
+
     st.subheader("Browse errors")
     c1, c2, c3 = st.columns(3)
     source = c1.selectbox("Source", ["all"] + sorted(errs["source"].unique()))

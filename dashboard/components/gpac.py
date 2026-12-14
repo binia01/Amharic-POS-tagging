@@ -39,7 +39,7 @@ def render(model) -> None:
         words = [w for w, _ in sents[sid]]
         tags = [t for _, t in sents[sid]]
         ui.token_chips(words, tags, [not model.is_known(w) for w in words])
-        ui.note("These are automatic predictions. Dashed borders are words the model never saw in WIC.")
+        ui.note("These are automatic predictions. Dashed borders mark words outside the model's vocabulary.")
     with tab_unk:
         unk = ui.load_csv("gpac_unknown_words.csv", folder="gpac")
         if unk is not None:

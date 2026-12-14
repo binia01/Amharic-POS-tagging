@@ -249,10 +249,15 @@ def main() -> None:
             st.cache_data.clear()
             st.cache_resource.clear()
             st.rerun()
-        model = load_model()
+        try:
+            model = load_model()
+        except ValueError as exc:
+            st.warning(str(exc))
+            return
         if model is not None:
             st.caption(f"Model: |T| = {len(model.tags)}, |V| = {len(model.vocab):,}, "
                        f"α = {model.alpha}, k = {model.unk_threshold}")
+            st.caption(f"Word classes · {model.unk_mode} · {len(model.unk_tokens)} columns")
         else:
             st.caption("No saved model yet.")
 

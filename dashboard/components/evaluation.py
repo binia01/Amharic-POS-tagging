@@ -19,8 +19,7 @@ def render(_model=None) -> None:
         ("Weighted F1", f"{hmm['weighted_f1']:.3f}", f"baseline {base['weighted_f1']:.3f}"),
     ])
     gain = hmm["accuracy"] - base["accuracy"]
-    ui.note(f"The transition model adds <b>{100 * gain:+.2f}</b> accuracy points over the "
-            "most-frequent-tag baseline, which ignores context.")
+    ui.note(f"Accuracy difference from the most-frequent-tag baseline is <b>{100 * gain:+.2f}</b> points.")
 
     tab_tags, tab_cm, tab_cmp = st.tabs(["Per-tag scores", "Confusion matrix", "Baseline comparison"])
     with tab_tags:
@@ -47,7 +46,7 @@ def render(_model=None) -> None:
             if top is not None:
                 st.dataframe(top, hide_index=True,
                              column_config={"share_of_gold_tag": st.column_config.NumberColumn(format="%.3f")})
-            ui.note("Rows are gold tags, columns predicted tags; each row is normalised to sum to 1.")
+            ui.note("Rows are gold tags and columns are predictions. Rows with no gold examples remain zero.")
     with tab_cmp:
         cmp_df = ui.load_csv("task5_baseline_comparison.csv")
         if cmp_df is not None:

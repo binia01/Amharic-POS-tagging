@@ -25,13 +25,14 @@ def render(model) -> None:
     if model is not None:
         items += [("Tags", len(model.tags), "original WIC tagset"),
                   ("Vocabulary", f"{len(model.vocab):,}", f"α = {model.alpha}, k = {model.unk_threshold}")]
+        items += [("Unknown classes", len(model.unk_tokens), model.unk_mode)]
     if items:
         ui.cards(items)
 
     st.subheader("Pipeline status")
     checks = [
         ("Task 1 · Preprocessing", C.RESULTS_DIR / "task1_preprocessing.md", "preprocess"),
-        ("Task 2 · Tuning α, k", C.RESULTS_DIR / "task2_tuning.md", "tune"),
+        ("Task 2 · HMM tuning", C.RESULTS_DIR / "task2_tuning.md", "tune"),
         ("Task 2 · Saved parameters", C.MODEL_DIR / "hmm_params.npz", "train"),
         ("Task 3 · Worked Viterbi example", C.RESULTS_DIR / "task3_worked_example.md", "viterbi"),
         ("Task 4 · Tagger demo", C.RESULTS_DIR / "task4_demo.md", "demo"),

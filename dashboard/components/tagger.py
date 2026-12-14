@@ -10,7 +10,7 @@ from data.wic import TAG_DESCRIPTIONS
 def render(model) -> None:
     st.title("Live tagger")
     st.caption("Type Amharic text. It is tokenised with the same rules as the training data, "
-               "tagged with the saved model, and words never seen in training are marked.")
+               "tagged with the saved model, and words outside its vocabulary are marked.")
 
     examples = []
     if C.DEMO_SENTENCES.exists():

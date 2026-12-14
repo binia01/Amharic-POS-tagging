@@ -5,17 +5,6 @@ import streamlit as st
 import config as C
 from dashboard import ui
 from data.tokenizer import tokenize
-from data.wic import load_split
-
-
-@st.cache_data(show_spinner=False, ttl=60)
-def _default_sentence() -> str:
-    path = C.PROCESSED_DIR / "test.tsv"
-    if path.exists():
-        for _, words, _ in load_split(path):
-            if 3 <= len(words) <= 4:
-                return " ".join(words)
-    return "ልጆቹ ወደ ትምህርት ቤት ይሄዳሉ ።"
 
 
 def _highlight_path(df: pd.DataFrame, path_tags):
@@ -31,7 +20,7 @@ def render(model) -> None:
                "natural logs. The same computation is written to "
                "outputs/results/task3_worked_example.md by `python main.py viterbi`.")
 
-    text = st.text_input("Sentence (3–6 tokens works best)", value=_default_sentence())
+    text = st.text_input("Sentence (3–6 tokens works best)", value=C.TRACE_SENTENCE)
     words = tokenize(text)
     if not words:
         return
@@ -47,7 +36,7 @@ def render(model) -> None:
 
     ui.token_chips(words, path_tags, unknown)
     ui.cards([("Tokens (n)", len(words)), ("Tags |T|", len(tags)),
-              ("Candidate scores", f"{len(words) * len(tags) ** 2:,}", "n · |T|²"),
+              ("Candidate scores", f"{(len(words) - 1) * len(tags) ** 2:,}", "(n − 1) · |T|²"),
               ("log P(best path, words)", f"{trace.score:.2f}")])
 
     top_n = st.slider("Tags to show (most likely first; the best path is always shown)", 4, len(tags),
